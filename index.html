@@ -319,7 +319,7 @@ let liffInitError = null;
 let liffInitPromise = null;
 
 function getLiffRedirectUrl() {
-  return LIFF_URL;
+  return window.location.href.split("#")[0];
 }
 
 function isLiffNavigationError(error) {
@@ -363,7 +363,7 @@ async function initLiff() {
     liffReady = true;
 
     if (!liff.isLoggedIn()) {
-      liff.login();
+      liff.login({ redirectUri: getLiffRedirectUrl() });
       throw new Error(LIFF_LOGIN_MESSAGE);
     }
 
@@ -480,7 +480,7 @@ function ensureLiffInit() {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  ensureLiffInit();
+  ensureLiffInit().then(() => { prefetchLineName().catch(() => {}); }).catch(() => {});
 });
 
 </script>
@@ -554,9 +554,9 @@ window.addEventListener("DOMContentLoaded", () => {
   <rect x="742" y="21" width="266" height="84" rx="20" fill="none" stroke="#9b6e60" stroke-width="4"/>
   <text x="875" y="70" text-anchor="middle" fill="#9b6e60" font-size="24" letter-spacing="12">BAR</text>
 
-  <!-- TOILET -->
+  <!-- TOILET with Flaticon icon -->
   <rect x="496" y="23" width="91" height="85" rx="18" fill="#bab5a7"/>
-  <text x="541" y="76" text-anchor="middle" fill="#f7f3eb" font-size="34">🚻</text>
+  <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAKfUlEQVR4nO2bS4wdx3WGv1PVjzvD4Z0HyeHLhkJJthhaYiApYkQnQmLAgRMjARIgCJyFAWtDaBEBWWZneJNFNkagjREYMgRlowBeOQGSGEgcQ5QdWVD0sslQFklRJMfUUJznnXv7Uedk0T3DIXln5vZoOBzB+oHGveiurnPqrzrnVJ2qFm7DqVOnhr336e337xZmZ2f9dshptVoiIr3nn39+YfV9Wf7z9NNP35+m6d+a2VNmNrwdSqkq3W43MrPtECci0hGR00VR/N1LL710DmoCTp069YCI/DCKoiMhhO1QBgAzo9PpsE0EICI45wghfOCc+/KLL754LqqffTOKoiNFUWyLIssws5Vru+SpKlEUfbYsy28BfyXPPvtsu9frveW9v09Vt0WR1QotLS1tGwHLEBFU9XKSJI+4oihawNB2K7EDkGRZlkYAIvKJbL2xyos3hIiY996ijYv2EWxQBkUEvBOCgmFEziGb1aiB7CIEBIi8o1TDrPq/GdmNCVAznAhPHjvEY5/fz+4YZucWefP9GV4/f4Og1fO7AVXDOeGp4/dx4thh2jHMzC3y+nvX+Z9z1wihet4EjQgwM5LI840/eoQnjh1evglFxmP3T3D8vjH+6b8vkpVhy0lQM5LY88yfPcHJ4/dVY18Nsi4nPj/Jow/s5bv/cYasaCbbNVGiDMaffvFBnnj4M2gZqiso6hMsbvHbD0zw1ccPobr1LiUE5S/+4BgnH/0NrAxoUcuOW6hPOPnQJH9+8gihoeyBCVA1Jtotfvfhz0B522TJDJ+2KFU48eAeJnan6BZGFVVjz+gwv//oESgCt9Rshk+HyIPyxaP72dtuNZI9OAFmTI7tYvdQ0reHRRwmjl2pZ1+7taWjIKhxYGKE9nDat17nHIhjpBWzf2yo0ShoZAKDmtbd8IEySKUyYLlVGJgAEWFuMSMryv5CzMCUvDTmlorGiqyrpIOZhS69vL9sMwMz8iIwu5jfHSfonHB9fompGx3kjlAjqAbElOn5Hh8tZFsaBZw4pmeXuHp94U7ZImgocRjXZrtMz3fvDgECZEXgJz+/AncoASHr4Z3ws/du0MvDlpqBCGR5yY/fvAj+TpVD1sN74ZWz1xrLbuQDYu94+e3LnLt4HZdESG1zVuREmvPu1AKnz0wT+613AlHk+K/XL/CLX/4Kl0aVKYigeY+YkjMfzPGjt68SNZQ9GAGmiBY4lCwv+McfvM5r73xAUZZQdOkuzPDae9f53n/+kl5elRMtwD7+6tKAXBUFlvKSb//zTzj9vxfpFiVl3mVxfo7T/3eN5/71HTpZidblB40DG84ExUpCMk7WPkoxdAjzCfNq/P1bcOjKLtotz3y3YGqmh+19HDcpSMiJu1dJ58/i8xlMNrXkIJiROseXJvfxW+02u7wnqGJvTLN0uUd7KKJcyhm7kfHXhz5L5ByLIfDm/Dwvf3SDTBW/gT2sq5lYoDf2CIv7v4TGuytPv4rbCz3DupWN+pHVgoRs9ChLe55g5NqPaM2+jUmz1J+asTuK+Jv7j/CF0XZ9t17/mUFukAX2imfvaLuOvdXzExPjnBwf5x/OX2CxLNd1imuagFhJ1j7KwuGvYtEwogViJWJh5YpEiZ0Sid5yX6xEtMCiYRYO/zFZ+yhiZSMCAvC1w4f4wtgoqNaXVb9mlVd2FR+Y3fpclYfHRvna4YNslOBbgwBD/RCdyacw3OZt2RTD0Zl8CvVDMKBlqhl745gnx8eqBm0GqvzO2Dh74njdqXFfAsSUcuggIZ1A7OMlScUCIZ2gHDqIDEikAvvSlF3e12a3CZgxEnkm04T1pPYfAWZoNFL1/hbAcGg0MnBj1IzJJKmmgNA4Z7hS3jn2JesvzLamhVsMAw60UhAhFCWd2XlCUWy8yBAhFEVdvgQR9qfJuoa3IQGCkJcZnd7CwD1hZnR6C+RlhmwiayfA/rTanCqLAg1hcNlqaAiUdYr/YCtdV4OBRkAZSoqQoYPasClFyChDM8+/jNg5JtMEzDBVBBA3gD8wQ7yvAkMdLSaTlNit3cwGJtC0Jzc3HVZgyDkm4rjyRUHBuYFzfc4JOFe9Z8ZEEjPk3JqOcMf5ADOjHUe0owi02slxTpB1enE1pCZL63lBO4pox9GaJrTjCFCDPXFC4j1miqniXLNZpHMeU8VMSbxnIl47FO44Agyr7F8EDYqZ4bxrlI4S76p9wKA3I8EnZQQYcCCtQqBqNQkT33AE1OVVA4hwIE3XDIU7jgCH1CGw7kGoRkCTOury1fvG/jRds6E7igADEid1CAQNYWVPf+ApsRnOuWoHOAQwmEwTEuf6joKdRYAZQ94zvioENokAy1iJBHUoHI9jhrzv6wfWqXmr01ob1ycidEPgWpaDCDFGx1h3MdMPCnQMYgxE+FWW061H0+3onxARkFBnOuym8k4LcBHrL2ulKrdcUdWyur71FRegNOM771/iT/btpbPUZdYJX98z3mhV6Jzj3xYXGFdjOM/5l+lpSrO+2aG+BJh44s77pHNnydsPATC2cIbIf44y3gXrLZHFEZdzjC68S3f8MUw86dxZ4s77A2WFvAhTvR7fufQBuRl/eehg1XMNCBARvPd899oUiQi+vvphjZSYIFbSvvIDihuv0Q45STbN7Njn7igZNOD7TFT2zbxKvnQB8Qlxd6ombTCzWlFYlcOtzZ3YO5ymJCIkG/iPdXKCAhZIOpcAwyRmdQMEIQ8Znd4iu1ojJD7FVkxDACHtTQGCiWMzPiVyrpoTNE2KmHGglRLJxs5zg3St1MO2vwJan/BaK+FQvbs5Z2pALMJYHFeJkRAgaF1fnRxdMQ27ed87cI6xOCZ2Qmm2rgaby1dvAwQoVPnepcscTFMeOTLJ8d88iNUkmBZomeOiBHExYIh3vHVuircvfMjVLKNQ3XCbbMcSAOBEeGN+nlfykvihPTx+bB9alCCOsrdEWJzFj4wStYbBFBdHnL14me9fmWI4iYgGWD/saAIAIhFS5/BQmUAwkPpXqX7rCQ9O8UDq3ECNhx02E7wX+JSAe63AvcanBNxrBe41PiXgXitwr7EFBNzl09HrSOkX6ptqMyABAihY4NaZtSDcusozpN5RVraSnFL1lhaLVPOfW0gQoWi4nT74KTELtOZ+ASKYRJiLibTHvhs/xVmJubg6CiNCOnfmY2+rr4Z3wjvnP6S3lOPiCBd78lL5/unz5KXiYo+LI3pLGe+c/xDf4MT4wFNhk4jWzBtgRjZ6FAk9hj76GUnnEsPWpTvxOOZT0rmztGbf3PS5oL5Kesf5qzN8+6VX+MqTDyIIP3z1XV49c4XpjvKHJx7EMP79p+9y4eoMUYMssjzzzDOTqvqWiOwfZAdWrMRwSL1ENvErvW0Igg7c+KbfDJV1mnz5pHwcOYqgOG4u2AdpvIhgZtecc8cbd9Ny4+yWezczQlt1qKIfVjduWWLccM/gdjgAM9seV76DYGZSlqW4OI57QHcrDzd/QpCnaZq55557bt7Mfuwb7r99kuG9R0RefuGFF2YjAOfct8qy/L04jrf909ntHHmrP5313n8Tfs0+ngY6zrk7P55ejV+3z+f/HzyZHrRTPGRNAAAAAElFTkSuQmCC" x="515" y="38" width="54" height="54" preserveAspectRatio="xMidYMid meet"/>
 
   <!-- LEFT D BLOCK -->
   <rect x="134" y="338" width="96" height="467" fill="#b59880"/>
@@ -564,6 +564,7 @@ window.addEventListener("DOMContentLoaded", () => {
   <!-- MAIN D ZONE -->
   <path d="M264 304 L264 851 A276 274 0 0 0 264 304 Z" fill="#a87664"/>
   <path d="M262 410 A147 171 0 0 1 262 753" fill="none" stroke="#f5efe6" stroke-width="4"/>
+  <text x="307" y="582" text-anchor="middle" fill="#f7f3eb" font-size="26" font-weight="700" transform="rotate(-90 307 582)">DJ BOOTH</text>
 
   <!-- RIGHT B BLOCK -->
   <rect x="680" y="237" width="120" height="668" fill="#b59880"/>
@@ -574,6 +575,8 @@ window.addEventListener("DOMContentLoaded", () => {
 </svg>
 
 </div>
+
+  <div class="plan-credit">Restroom icon by <a href="https://www.flaticon.com/free-icon/restroom_11210193" target="_blank" rel="noopener">Flaticon</a></div>
 
   <h3 class="rules-title">เงื่อนไขการจอง</h3>
 
@@ -615,7 +618,7 @@ async function apiPost(action, payload = {}) {
   return result;
 }
 
-async function jsonpRequestWithRetry(url, params, attempts = 3) {
+async function jsonpRequestWithRetry(url, params, attempts = 2) {
   let lastError;
 
   for (let i = 0; i < attempts; i++) {
@@ -642,7 +645,7 @@ function jsonpRequest(url, params) {
     const timeout = setTimeout(() => {
       cleanup();
       reject(new Error("เชื่อมต่อระบบจองนานเกินไป กรุณาลองใหม่"));
-    }, 12000);
+    }, 8000);
 
     function cleanup() {
       clearTimeout(timeout);
@@ -810,13 +813,11 @@ const tables = {
   "T17":[63,860],
   "T16":[63,946],
   "T15":[63,1036],
-
   "T12":[371,182],
   "T13":[371,270],
   "T11":[487,182],
   "T14":[487,270],
   "T10":[741,175],
-
   "T9":[972,180],
   "T8":[972,270],
   "T7":[972,357],
@@ -826,15 +827,12 @@ const tables = {
   "T3":[972,707],
   "T2":[972,794],
   "T1":[972,881],
-
   "T20":[242,942],
   "T21":[340,942],
   "T22":[242,1033],
   "T23":[340,1033],
-
   "VIP1":[487,1018,"vip"],
   "VIP2":[592,1018,"vip"],
-
   "B1":[740,289,"zone"],
   "B2":[740,388,"zone"],
   "B3":[740,487,"zone"],
@@ -842,7 +840,6 @@ const tables = {
   "B5":[740,685,"zone"],
   "B6":[740,774,"zone"],
   "B7":[740,862,"zone"],
-
   "D1":[319,356,"zone"],
   "D2":[405,407,"zone"],
   "D3":[470,486,"zone"],
@@ -857,10 +854,18 @@ const tables = {
   "D12":[179,756,"zone"]
 };
 
+const tableElements = new Map();
+const bookedCache = new Map();
+let bookedRequestDate = "";
+let bookedRequestPromise = null;
+let prefetchedLineNamePromise = null;
+
 let selectedTable=null;
 
 function drawTables(){
   const svg=document.querySelector("svg");
+  tableElements.clear();
+
   for(let id in tables){
     const [x,y,cls]=tables[id];
 
@@ -871,15 +876,14 @@ function drawTables(){
     const circle=document.createElementNS("http://www.w3.org/2000/svg","circle");
     circle.setAttribute("cx",x);
     circle.setAttribute("cy",y);
-  if(cls === "vip"){
-  circle.setAttribute("r",40);   // ⭐ VIP ใหญ่
-}
-else if(cls === "big"){
-  circle.setAttribute("r",35);
-}else{
-  circle.setAttribute("r",32);
-}
 
+    if(cls === "vip"){
+      circle.setAttribute("r",38);
+    } else if (cls === "zone") {
+      circle.setAttribute("r",30);
+    } else {
+      circle.setAttribute("r",29);
+    }
 
     const text=document.createElementNS("http://www.w3.org/2000/svg","text");
     text.setAttribute("x",x);
@@ -889,170 +893,196 @@ else if(cls === "big"){
 
     g.appendChild(circle);
     g.appendChild(text);
+    tableElements.set(id, g);
 
-  g.addEventListener("click", async ()=>{
-  if(g.classList.contains("booked")) return;
+    g.addEventListener("click", async ()=>{
+      if(g.classList.contains("booked")) return;
 
-  const date = document.getElementById("date").value;
-  if(!date){
-    Swal.fire({
-      icon:'warning',
-      title:'กรุณาเลือกวันที่ก่อน'
-    });
-    return;
-  }
-
-  selectedTable = id;
-
-  Swal.fire({
-    title: "กำลังอ่านชื่อ LINE...",
-    allowOutsideClick: false,
-    didOpen: () => {
-      Swal.showLoading();
-    }
-  });
-
-  let lineName;
-  try {
-    lineName = await getLineDisplayName();
-    Swal.close();
-  } catch (error) {
-    console.warn("LINE profile unavailable, continuing with manual name", error);
-    lineName = "";
-    Swal.close();
-  }
-
-Swal.fire({
-  title: `จองโต๊ะ ${id}`,
-  showCloseButton: true,
-  showConfirmButton: false,
-  html: `
-    <input id="swal-name" class="swal2-input" value="${escapeHtmlAttr(lineName)}" placeholder="ชื่อผู้จอง**">
-    <input id="swal-slay" class="swal2-input" placeholder="จำนวนคน**" type="number">
-    <input id="swal-phone" class="swal2-input" placeholder="เบอร์โทร">
-    <div id="booking-error" style="min-height:20px;color:#d32f2f;font-size:14px;margin:8px 0;"></div>
-    <div style="display:flex;justify-content:center;gap:12px;margin-top:18px;">
-      <button id="booking-confirm" type="button" style="padding:12px 22px;border-radius:8px;color:#fff;font-size:16px;font-weight:700;">ยืนยันการจอง</button>
-      <button id="booking-close" type="button" style="padding:12px 22px;border-radius:8px;background:#999;color:#fff;font-size:16px;font-weight:700;border:0;">ปิด</button>
-    </div>
-  `,
-  didOpen: () => {
-    const confirmButton = document.getElementById("booking-confirm");
-    const closeButton = document.getElementById("booking-close");
-    const errorBox = document.getElementById("booking-error");
-
-    closeButton.addEventListener("click", () => Swal.close());
-
-    confirmButton.addEventListener("click", async () => {
-      const data = {
-        name: document.getElementById("swal-name").value.trim(),
-        slay: document.getElementById("swal-slay").value,
-        phone: document.getElementById("swal-phone").value
-      };
-
-      if (!data.name || !data.slay || !data.phone) {
-        errorBox.textContent = "กรุณากรอกชื่อ จำนวนคน และเบอร์โทร";
+      const date = document.getElementById("date").value;
+      if(!date){
+        Swal.fire({ icon:'warning', title:'กรุณาเลือกวันที่ก่อน' });
         return;
       }
 
-      confirmButton.disabled = true;
-      closeButton.disabled = true;
-      errorBox.textContent = "";
-      const bookingId = "booking_" + Date.now() + "_" + Math.random().toString(36).slice(2);
-      const lineUserId = await getLineUserId();
-      Swal.close();
-      await new Promise(resolve => setTimeout(resolve, 80));
+      selectedTable = id;
+      document.querySelectorAll('.table').forEach(t => t.classList.remove('selected'));
+      g.classList.add('selected');
+
+      const cachedName = (lineProfile && lineProfile.displayName) || "";
 
       Swal.fire({
-        title: "กำลังจอง...",
-        allowOutsideClick: false,
+        title: `จองโต๊ะ ${id}`,
+        showCloseButton: true,
+        showConfirmButton: false,
+        html: `
+          <input id="swal-name" class="swal2-input" value="${escapeHtmlAttr(cachedName)}" placeholder="ชื่อผู้จอง**">
+          <input id="swal-slay" class="swal2-input" placeholder="จำนวนคน**" type="number" min="1">
+          <input id="swal-phone" class="swal2-input" placeholder="เบอร์โทร**" inputmode="tel">
+          <div id="booking-error" style="min-height:20px;color:#d32f2f;font-size:14px;margin:8px 0;"></div>
+          <div style="display:flex;justify-content:center;gap:12px;margin-top:18px;">
+            <button id="booking-confirm" type="button" style="padding:12px 22px;border-radius:8px;color:#fff;font-size:16px;font-weight:700;">ยืนยันการจอง</button>
+            <button id="booking-close" type="button" style="padding:12px 22px;border-radius:8px;background:#999;color:#fff;font-size:16px;font-weight:700;border:0;">ปิด</button>
+          </div>
+        `,
         didOpen: () => {
-          Swal.showLoading();
-        }
-      });
+          const confirmButton = document.getElementById("booking-confirm");
+          const closeButton = document.getElementById("booking-close");
+          const errorBox = document.getElementById("booking-error");
+          const nameInput = document.getElementById("swal-name");
 
-      apiPost("saveReservation", {
-        data: {
-          name: data.name,
-          slay: data.slay,
-          phone: data.phone,
-          date: date,
-          table: selectedTable,
-          bookingId: bookingId,
-          lineUserId: lineUserId
-        }
-      }).then(async function(res){
+          if (!nameInput.value) {
+            prefetchLineName().then((name) => {
+              if (name && !nameInput.value) nameInput.value = name;
+            }).catch(() => {});
+          }
 
-        if(res.status === "taken"){
-          Swal.fire({
-            icon:"error",
-            title:"โต๊ะถูกจองแล้ว"
+          closeButton.addEventListener("click", () => Swal.close());
+
+          confirmButton.addEventListener("click", async () => {
+            const data = {
+              name: document.getElementById("swal-name").value.trim(),
+              slay: document.getElementById("swal-slay").value,
+              phone: document.getElementById("swal-phone").value.trim()
+            };
+
+            if (!data.name || !data.slay || !data.phone) {
+              errorBox.textContent = "กรุณากรอกชื่อ จำนวนคน และเบอร์โทร";
+              return;
+            }
+
+            confirmButton.disabled = true;
+            closeButton.disabled = true;
+            errorBox.textContent = "";
+            const bookingId = "booking_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+            const lineUserId = await getLineUserId().catch(() => "");
+            Swal.close();
+
+            Swal.fire({
+              title: "กำลังจอง...",
+              allowOutsideClick: false,
+              didOpen: () => { Swal.showLoading(); }
+            });
+
+            apiPost("saveReservation", {
+              data: {
+                name: data.name,
+                slay: data.slay,
+                phone: data.phone,
+                date: date,
+                table: selectedTable,
+                bookingId: bookingId,
+                lineUserId: lineUserId
+              }
+            }).then(async function(res){
+              if(res.status === "taken"){
+                Swal.fire({ icon:"error", title:"โต๊ะถูกจองแล้ว" });
+                loadBooked({ force: true });
+                return;
+              }
+
+              bookedCache.delete(date);
+              await loadBooked({ force: true });
+
+              const flexResult = await sendReservationFlex(res.flexMessage);
+              const flexDetail = !flexResult.sent
+                ? `<br><small style="color:#888">LINE status: ${flexResult.status || "-"}<br>${escapeHtmlAttr(flexResult.message || "ไม่ทราบสาเหตุ")}</small>`
+                : "";
+
+              if (flexResult.sent && closeLiffWindow()) return;
+
+              Swal.fire({
+                icon: flexResult.sent ? "success" : "warning",
+                title:"จองสำเร็จ 🎉",
+                html: `
+                  <div style="font-size:16px">
+                    วันที่จอง: <b>${date}</b><br>
+                    หมายเลขโต๊ะ: <b>${selectedTable}</b><br>
+                    คุณ: <b>${data.name}</b><br><br>
+                    ${flexDetail}
+                  </div>
+                `
+              });
+            }).catch(function(error){
+              Swal.fire({ icon:"error", title:"จองไม่สำเร็จ", text:error.message });
+            }).finally(() => {
+              confirmButton.disabled = false;
+              closeButton.disabled = false;
+            });
           });
-          loadBooked();
-          return;
         }
-
-        const flexResult = await sendReservationFlex(res.flexMessage);
-
-        const flexDetail = !flexResult.sent
-          ? `<br><small style="color:#888">LINE status: ${flexResult.status || "-"}<br>${escapeHtmlAttr(flexResult.message || "ไม่ทราบสาเหตุ")}</small>`
-          : "";
-
-        loadBooked();
-
-        if (flexResult.sent && closeLiffWindow()) {
-          return;
-        }
-
-        Swal.fire({
-          icon: flexResult.sent ? "success" : "warning",
-          title:"จองสำเร็จ 🎉",
-          html: `
-            <div style="font-size:16px">
-              วันที่จอง: <b>${date}</b><br>
-              หมายเลขโต๊ะ: <b>${selectedTable}</b><br>
-              คุณ: <b>${data.name}</b><br><br>
-              ${flexDetail}
-            </div>
-          `
-        });
-
-      }).catch(function(error){
-        Swal.fire({
-          icon:"error",
-          title:"จองไม่สำเร็จ",
-          text:error.message
-        });
       });
     });
-  }
-
-});
-
-});
-
 
     svg.appendChild(g);
   }
 }
 
-
-
-function loadBooked(){
-  const date=document.getElementById("date").value;
-  if(!date) return;
-
-  document.querySelectorAll(".table").forEach(t=>t.classList.remove("booked"));
-
-  apiPost("getBookedTables", { date: date }).then(function(res){
-    (res.booked || []).forEach(id=>{
-      const el=[...document.querySelectorAll(".table")]
-      .find(t=>t.getAttribute("data-id")===id);
-      if(el) el.classList.add("booked");
-    });
-  }).catch(function(error){
-    console.error(error);
+function markBookedTables(bookedIds){
+  document.querySelectorAll('.table').forEach(t=>t.classList.remove('booked'));
+  (bookedIds || []).forEach(id => {
+    const el = tableElements.get(id);
+    if (el) el.classList.add('booked');
   });
+}
+
+function prefetchLineName(){
+  if ((lineProfile && lineProfile.displayName)) {
+    return Promise.resolve(lineProfile.displayName);
+  }
+  if (!prefetchedLineNamePromise) {
+    prefetchedLineNamePromise = getLineDisplayName()
+      .then((name) => {
+        if (!lineProfile) lineProfile = {};
+        lineProfile.displayName = name || lineProfile.displayName || "";
+        return lineProfile.displayName;
+      })
+      .catch((error) => {
+        console.warn('LINE profile prefetch failed', error);
+        return "";
+      });
+  }
+  return prefetchedLineNamePromise;
+}
+
+function loadBooked(options = {}){
+  const { force = false } = options;
+  const date=document.getElementById("date").value;
+  if(!date) return Promise.resolve([]);
+
+  if (!force && bookedCache.has(date)) {
+    const cached = bookedCache.get(date);
+    markBookedTables(cached);
+    if (bookedRequestDate === date && bookedRequestPromise) {
+      return bookedRequestPromise;
+    }
+    return Promise.resolve(cached);
+  }
+
+  if (bookedRequestDate === date && bookedRequestPromise) {
+    return bookedRequestPromise;
+  }
+
+  bookedRequestDate = date;
+  bookedRequestPromise = apiPost("getBookedTables", { date: date })
+    .then(function(res){
+      const booked = Array.isArray(res.booked) ? res.booked : [];
+      bookedCache.set(date, booked);
+      if (document.getElementById("date").value === date) {
+        markBookedTables(booked);
+      }
+      return booked;
+    })
+    .catch(function(error){
+      console.error(error);
+      return bookedCache.get(date) || [];
+    })
+    .finally(function(){
+      if (bookedRequestDate === date) {
+        bookedRequestPromise = null;
+      }
+    });
+
+  return bookedRequestPromise;
 }
 
 function reserve(){
