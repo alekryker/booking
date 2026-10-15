@@ -363,7 +363,7 @@ async function initLiff() {
     liffReady = true;
 
     if (!liff.isLoggedIn()) {
-      liff.login({ redirectUri: getLiffRedirectUrl() });
+      liff.login();
       throw new Error(LIFF_LOGIN_MESSAGE);
     }
 
