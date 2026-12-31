@@ -249,11 +249,65 @@ h2{ font-size:18px; font-weight:600; }
   }
   .date-section{ grid-area:date; }
   .plan-section{ grid-area:plan; }
-  .terms{ grid-area:terms; }
+  .terms, .admin-panel{ grid-area:terms; }
   .plan-frame{ margin:0; padding:16px; }
   .days{ flex-wrap:wrap; margin:0; padding:0; overflow:visible; }
   .day{ flex:0 0 calc((100% - 32px) / 5); }
 }
+
+/* หลังบ้าน */
+#page-title{
+  width:max-content;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
+}
+.admin-panel, #admin-exit{ display:none; }
+.title-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.admin .admin-panel{ display:block; padding-top:24px; border-top:1px solid var(--line); }
+.admin .terms{ display:none; }
+.admin #admin-exit{ display:block; }
+.admin .table.booked{ cursor:pointer; }
+.table.busy{ opacity:.45; }
+.plain-button{
+  min-height:44px;
+  padding:0 16px;
+  color:var(--text);
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.main-button{
+  width:100%;
+  min-height:50px;
+  margin-top:16px;
+  color:#fff;
+  background:var(--wine);
+  border:0;
+  border-radius:10px;
+  font-weight:600;
+}
+.main-button:hover{ background:var(--wine-hover); }
+.main-button:disabled{ opacity:.55; }
+.admin-note{ margin:4px 0 0; color:var(--muted); font-size:15px; }
+.booking-list{ margin:12px 0 0; padding:0; list-style:none; }
+.booking-list button{
+  width:100%;
+  min-height:56px;
+  padding:8px 0;
+  display:grid;
+  grid-template-columns:52px minmax(0,1fr) auto;
+  gap:2px 8px;
+  align-items:center;
+  text-align:left;
+  color:var(--text);
+  background:none;
+  border:0;
+  border-bottom:1px solid var(--line);
+}
+.booking-list b{ font-size:18px; font-weight:600; }
+.booking-list span{ overflow-wrap:anywhere; }
+.booking-list small{ color:var(--muted); font-size:14px; text-align:right; }
 
 /* หน้าต่างจองและแจ้งเตือน */
 div:where(.swal2-container).swal2-backdrop-show{ background:rgba(8,4,4,.72); }
@@ -273,6 +327,11 @@ div:where(.swal2-container) h2:where(.swal2-title){
 div:where(.swal2-container) div:where(.swal2-html-container){
   color:var(--muted);
   font-size:16px;
+}
+div:where(.swal2-container) div:where(.swal2-validation-message){
+  color:var(--error);
+  background:none;
+  font-weight:400;
 }
 div:where(.swal2-container) button:where(.swal2-close){ color:var(--muted); }
 div:where(.swal2-container) button:where(.swal2-styled){
@@ -545,7 +604,10 @@ window.addEventListener("DOMContentLoaded", () => {
 <main class="page">
 
 <section class="date-section">
-  <h1>จองโต๊ะ</h1>
+  <div class="title-row">
+    <h1 id="page-title">จองโต๊ะ</h1>
+    <button type="button" class="plain-button" id="admin-exit">ออก</button>
+  </div>
   <div class="date-head">
     <h2><label for="date">วันที่จอง</label></h2>
     <input type="date" id="date" onchange="onDateChange()">
@@ -554,7 +616,7 @@ window.addEventListener("DOMContentLoaded", () => {
 </section>
 
 <section class="plan-section">
-  <h2>แตะโต๊ะที่ต้องการ</h2>
+  <h2 id="plan-title">แตะโต๊ะที่ต้องการ</h2>
   <div class="status" id="plan-status" role="status"></div>
 
   <div class="plan-frame">
@@ -596,6 +658,13 @@ window.addEventListener("DOMContentLoaded", () => {
   </ul>
 </section>
 
+<section class="admin-panel">
+  <h2>รายการจอง</h2>
+  <p class="admin-note" id="admin-note" role="status"></p>
+  <ul class="booking-list" id="booking-list"></ul>
+  <button type="button" class="main-button" id="admin-telegram">ส่งสรุปเข้า Telegram</button>
+</section>
+
 <section class="terms">
   <h2>เงื่อนไขการจอง</h2>
   <h3>การจองโต๊ะ</h3>
@@ -616,8 +685,9 @@ window.addEventListener("DOMContentLoaded", () => {
 
 <script>
 
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwV1l93kF4_DuzzlMIXFJN0r5G1BC5Qf4iw7jb4Nbou5KaxNLZ_pAUxgqnmgQYuDVPPCw/exec";
+
 async function apiPost(action, payload = {}) {
-  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwV1l93kF4_DuzzlMIXFJN0r5G1BC5Qf4iw7jb4Nbou5KaxNLZ_pAUxgqnmgQYuDVPPCw/exec";
   const result = await jsonpRequestWithRetry(APPS_SCRIPT_URL, {
     action,
     ...payload
@@ -650,14 +720,14 @@ async function jsonpRequestWithRetry(url, params, attempts = 2) {
   throw lastError;
 }
 
-function jsonpRequest(url, params) {
+function jsonpRequest(url, params, timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
     const callbackName = "slayCallback_" + Date.now() + "_" + Math.random().toString(36).slice(2);
     const script = document.createElement("script");
     const timeout = setTimeout(() => {
       cleanup();
       reject(new Error("เชื่อมต่อระบบจองนานเกินไป กรุณาลองใหม่"));
-    }, 8000);
+    }, timeoutMs);
 
     function cleanup() {
       clearTimeout(timeout);
@@ -788,16 +858,6 @@ function escapeHtmlAttr(value) {
     .replace(/>/g, "&gt;");
 }
 
-function goAdmin(){
-
-  const pass = prompt("กรุณาใส่รหัสผ่าน");
-  if(!pass) return;
-
-  const baseUrl = window.location.origin + window.location.pathname;
-
-  window.location.href = baseUrl + "?page=admin&pass=" + pass;
-}
-
 function toDateValue(d){
   const month = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
@@ -840,6 +900,7 @@ function onDateChange(){
     button.setAttribute("aria-pressed", String(button.dataset.date === value));
   });
   loadBooked();
+  if (adminMode) loadAdminBookings();
 }
 
 window.addEventListener("DOMContentLoaded", function() {
@@ -947,6 +1008,7 @@ function drawTables(){
     });
 
     g.addEventListener("click", async ()=>{
+      if(adminMode) { adminTapTable(id); return; }
       if(g.classList.contains("booked")) return;
 
       const date = document.getElementById("date").value;
@@ -1081,7 +1143,7 @@ function markBookedTables(bookedIds){
     const isBooked = booked.has(id);
     if (!isBooked) free++;
     el.classList.toggle("booked", isBooked);
-    el.setAttribute("aria-disabled", String(isBooked));
+    el.setAttribute("aria-disabled", String(isBooked && !adminMode));
     el.setAttribute("aria-label", `โต๊ะ ${id} ${isBooked ? "จองแล้ว" : "ว่าง"}`);
   });
 
@@ -1254,6 +1316,250 @@ function showPopup(){
 }
 
 drawTables();
+</script>
+
+<script>
+/* หลังบ้าน: เซิร์ฟเวอร์ตรวจรหัสและสิทธิ์ทุกคำสั่ง ดู apps-script/Admin.gs */
+const ADMIN_HOLD_MS = 1000;
+const ADMIN_TOKEN_KEY = "bookingAdminToken";
+const adminBusy = new Set();
+let adminToken = sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
+let adminMode = false;
+let adminBookings = [];
+let adminListSeq = 0;
+
+// ยิงครั้งเดียว ไม่ลองซ้ำ เพื่อไม่ให้ยกเลิกหรือส่ง Telegram ซ้ำ
+async function adminCall(action, params = {}){
+  const result = await jsonpRequest(APPS_SCRIPT_URL, {
+    action, token: adminToken, ...params, _t: Date.now()
+  }, 30000);
+
+  if (result && result.status === "error") {
+    if (result.code === "auth") exitAdmin();
+    throw new Error(result.message || "ทำรายการไม่สำเร็จ");
+  }
+  return result || {};
+}
+
+function adminError(title, error){
+  return Swal.fire({ icon:"error", title, text:error.message, confirmButtonText:"ปิด", confirmButtonColor:"#a3182b" });
+}
+
+function adminToast(title){
+  Swal.fire({ toast:true, position:"top", title, timer:2200, showConfirmButton:false });
+}
+
+async function openAdmin(){
+  if (adminMode) return;
+  if (adminToken) return enterAdmin();
+
+  const answer = await Swal.fire({
+    title: "เข้าหลังบ้าน",
+    input: "password",
+    inputLabel: "รหัสผ่าน",
+    inputAttributes: { autocomplete: "current-password" },
+    showCancelButton: true,
+    confirmButtonText: "เข้า",
+    cancelButtonText: "ปิด",
+    confirmButtonColor: "#a3182b",
+    cancelButtonColor: "#3b2f2e",
+    showLoaderOnConfirm: true,
+    allowOutsideClick: () => !Swal.isLoading(),
+    preConfirm: async (pass) => {
+      try {
+        if (!pass) throw new Error("กรุณาใส่รหัสผ่าน");
+        const result = await adminCall("adminLogin", { pass });
+        if (!result.token) throw new Error("ยังไม่ได้ติดตั้งหลังบ้านใน Apps Script");
+        return result.token;
+      } catch (error) {
+        Swal.showValidationMessage(escapeHtmlAttr(error.message));
+        return false;
+      }
+    }
+  });
+
+  if (!answer.isConfirmed) return;
+  adminToken = answer.value;
+  sessionStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
+  enterAdmin();
+}
+
+function setAdminMode(on){
+  adminMode = on;
+  document.body.classList.toggle("admin", on);
+  document.getElementById("page-title").textContent = on ? "หลังบ้าน" : "จองโต๊ะ";
+  document.getElementById("plan-title").textContent = on
+    ? "แตะโต๊ะว่างเพื่อจอง แตะโต๊ะแดงเพื่อยกเลิก"
+    : "แตะโต๊ะที่ต้องการ";
+}
+
+function enterAdmin(){
+  setAdminMode(true);
+  refreshAdmin();
+}
+
+function exitAdmin(){
+  adminToken = "";
+  adminBookings = [];
+  adminListSeq++;
+  sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  document.getElementById("booking-list").replaceChildren();
+  setAdminMode(false);
+  loadBooked({ force: true });
+}
+
+function refreshAdmin(){
+  return Promise.all([loadBooked({ force: true }), loadAdminBookings()]);
+}
+
+async function loadAdminBookings(){
+  const seq = ++adminListSeq;
+  const date = document.getElementById("date").value;
+  const note = document.getElementById("admin-note");
+  adminBookings = [];
+  drawAdminBookings();
+  if (!date) return;
+  note.textContent = "กำลังโหลดรายการ";
+
+  try {
+    const result = await adminCall("adminList", { date });
+    if (seq !== adminListSeq) return;
+    adminBookings = result.bookings || [];
+    drawAdminBookings();
+    note.textContent = adminBookings.length
+      ? `${formatThaiDate(date)} จองแล้ว ${adminBookings.length} โต๊ะ`
+      : `${formatThaiDate(date)} ยังไม่มีการจอง`;
+  } catch (error) {
+    if (seq === adminListSeq) note.textContent = "โหลดรายการไม่สำเร็จ: " + error.message;
+    else if (!adminMode) adminError("ออกจากหลังบ้านแล้ว", error);
+  }
+}
+
+function hasValue(value){ return value && value !== "-"; }
+
+function drawAdminBookings(){
+  document.getElementById("booking-list").replaceChildren(...adminBookings.map((b) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    [["b", b.table], ["span", b.name],
+     ["small", [hasValue(b.slay) ? b.slay + " คน" : "", hasValue(b.phone) ? b.phone : ""].filter(Boolean).join(" · ")]
+    ].forEach(([tag, text]) => {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      button.appendChild(el);
+    });
+    button.addEventListener("click", () => showAdminBooking(b));
+    item.appendChild(button);
+    return item;
+  }));
+}
+
+function adminTapTable(id){
+  if (adminBusy.has(id)) return;
+  if (!tableElements.get(id).classList.contains("booked")) return adminReserve(id);
+
+  const booking = adminBookings.find((b) => b.table === id);
+  if (booking) return showAdminBooking(booking);
+  adminToast("ยังไม่พบรายละเอียดโต๊ะนี้ กำลังโหลดใหม่");
+  refreshAdmin();
+}
+
+async function adminReserve(id){
+  const date = document.getElementById("date").value;
+  if (!date) return adminToast("กรุณาเลือกวันที่ก่อน");
+  const el = tableElements.get(id);
+  adminBusy.add(id);
+  el.classList.add("busy");
+
+  try {
+    const result = await apiPost("saveReservation", {
+      data: {
+        name: "จองโดยร้าน", slay: "-", phone: "-", date, table: id,
+        bookingId: "admin_" + Date.now() + "_" + Math.random().toString(36).slice(2),
+        lineUserId: ""
+      }
+    });
+    adminToast(result.status === "taken" ? `โต๊ะ ${id} ถูกจองแล้ว` : `จองโต๊ะ ${id} แล้ว`);
+  } catch (error) {
+    adminError(`จองโต๊ะ ${id} ไม่สำเร็จ`, error);
+  } finally {
+    adminBusy.delete(id);
+    el.classList.remove("busy");
+    bookedCache.delete(date);
+    if (adminMode) refreshAdmin();
+  }
+}
+
+async function showAdminBooking(b){
+  const date = document.getElementById("date").value;
+  const row = (label, value) => `<div><dt>${label}</dt><dd>${escapeHtmlAttr(hasValue(value) ? value : "ไม่ระบุ")}</dd></div>`;
+
+  const answer = await Swal.fire({
+    title: `โต๊ะ ${escapeHtmlAttr(b.table)}`,
+    html: `<dl class="summary">${row("วันที่", formatThaiDate(date))}${row("ชื่อผู้จอง", b.name)}${row("จำนวนคน", b.slay)}${row("เบอร์โทร", b.phone)}</dl>`,
+    showCancelButton: true,
+    confirmButtonText: "ยกเลิกการจอง",
+    cancelButtonText: "ปิด",
+    confirmButtonColor: "#a3182b",
+    cancelButtonColor: "#3b2f2e",
+    focusCancel: true,
+    showLoaderOnConfirm: true,
+    allowOutsideClick: () => !Swal.isLoading(),
+    preConfirm: async () => {
+      try {
+        await adminCall("adminCancel", { date, table: b.table, ref: b.ref });
+        return true;
+      } catch (error) {
+        Swal.showValidationMessage(escapeHtmlAttr(error.message));
+        return false;
+      }
+    }
+  });
+
+  if (answer.isConfirmed) {
+    bookedCache.delete(date);
+    adminToast(`ยกเลิกโต๊ะ ${escapeHtmlAttr(b.table)} แล้ว`);
+  }
+  if (adminMode) refreshAdmin();
+}
+
+async function sendAdminSummary(){
+  const button = document.getElementById("admin-telegram");
+  button.disabled = true;
+  button.textContent = "กำลังส่ง";
+  try {
+    const result = await adminCall("adminTelegram", { date: document.getElementById("date").value });
+    adminToast(`ส่งสรุป ${result.count} โต๊ะเข้า Telegram แล้ว`);
+  } catch (error) {
+    adminError("ส่งสรุปไม่สำเร็จ", error);
+  } finally {
+    button.disabled = false;
+    button.textContent = "ส่งสรุปเข้า Telegram";
+  }
+}
+
+(function setupAdminHold(){
+  const title = document.getElementById("page-title");
+  let timer = 0;
+  let start = null;
+  const stop = () => { clearTimeout(timer); start = null; };
+
+  title.addEventListener("pointerdown", (event) => {
+    stop();
+    if (event.button !== 0 || !event.isPrimary) return;
+    start = [event.clientX, event.clientY];
+    timer = setTimeout(() => { stop(); openAdmin(); }, ADMIN_HOLD_MS);
+  });
+  title.addEventListener("pointermove", (event) => {
+    if (start && Math.hypot(event.clientX - start[0], event.clientY - start[1]) > 12) stop();
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((name) => title.addEventListener(name, stop));
+  title.addEventListener("contextmenu", (event) => event.preventDefault());
+
+  document.getElementById("admin-exit").addEventListener("click", exitAdmin);
+  document.getElementById("admin-telegram").addEventListener("click", sendAdminSummary);
+})();
 </script>
 
 </body>
