@@ -1469,6 +1469,21 @@ function adminTapTable(id){
 async function adminReserve(id){
   const date = document.getElementById("date").value;
   if (!date) return adminToast("กรุณาเลือกวันที่ก่อน");
+
+  const answer = await Swal.fire({
+    title: `จองโต๊ะ ${id}`,
+    input: "text",
+    inputLabel: "ชื่อผู้จอง (ไม่ระบุก็ได้)",
+    inputAttributes: { autocomplete: "off", maxlength: "80" },
+    showCancelButton: true,
+    confirmButtonText: "จอง",
+    cancelButtonText: "ปิด",
+    confirmButtonColor: "#a3182b",
+    cancelButtonColor: "#3b2f2e"
+  });
+  if (!answer.isConfirmed) return;
+
+  const name = (answer.value || "").trim() || "จองโดยร้าน";
   const el = tableElements.get(id);
   adminBusy.add(id);
   el.classList.add("busy");
@@ -1476,7 +1491,7 @@ async function adminReserve(id){
   try {
     const result = await apiPost("saveReservation", {
       data: {
-        name: "จองโดยร้าน", slay: "-", phone: "-", date, table: id,
+        name, slay: "-", phone: "-", date, table: id,
         bookingId: "admin_" + Date.now() + "_" + Math.random().toString(36).slice(2),
         lineUserId: ""
       }
