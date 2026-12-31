@@ -359,6 +359,7 @@ div:where(.swal2-container) .booking-sheet.swal2-popup{
   font-size:15px;
   font-weight:500;
 }
+.booking-form .optional{ color:var(--muted); font-weight:400; }
 .booking-form input{
   display:block;
   width:100%;
@@ -1037,7 +1038,7 @@ function drawTables(){
             <input id="swal-name" value="${escapeHtmlAttr(cachedName)}" autocomplete="name">
             <label for="swal-slay">จำนวนคน</label>
             <input id="swal-slay" type="number" min="1" inputmode="numeric">
-            <label for="swal-phone">เบอร์โทร</label>
+            <label for="swal-phone">เบอร์โทร <span class="optional">(ไม่บังคับ)</span></label>
             <input id="swal-phone" type="tel" autocomplete="tel">
             <div id="booking-error" role="alert"></div>
             <button id="booking-confirm" type="button">ยืนยันการจอง</button>
@@ -1062,8 +1063,8 @@ function drawTables(){
               phone: document.getElementById("swal-phone").value.trim()
             };
 
-            if (!data.name || !data.slay || !data.phone) {
-              errorBox.textContent = "กรุณากรอกชื่อ จำนวนคน และเบอร์โทร";
+            if (!data.name || !data.slay) {
+              errorBox.textContent = "กรุณากรอกชื่อและจำนวนคน";
               return;
             }
 
