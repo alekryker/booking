@@ -49,17 +49,17 @@ button{ cursor:pointer; }
 }
 
 .page{
-  max-width:1080px;
+  max-width:920px;
   margin:0 auto;
-  padding:24px 16px calc(40px + env(safe-area-inset-bottom));
+  padding:14px 16px calc(40px + env(safe-area-inset-bottom));
   display:grid;
   grid-template-columns:minmax(0,1fr);
-  gap:28px;
+  gap:18px;
 }
 
 h1, h2, h3{ margin:0; line-height:1.35; text-wrap:balance; }
-h1{ font-size:28px; font-weight:600; }
-h2{ font-size:18px; font-weight:600; }
+h1{ font-size:24px; font-weight:600; }
+h2{ font-size:16px; font-weight:600; }
 
 /* เลือกวันที่ */
 .date-head{
@@ -67,12 +67,13 @@ h2{ font-size:18px; font-weight:600; }
   align-items:center;
   justify-content:space-between;
   gap:12px;
-  margin:20px 0 12px;
+  margin:8px 0 8px;
 }
 
 #date{
-  min-height:44px;
-  padding:0 12px;
+  min-height:40px;
+  padding:0 10px;
+  font-size:15px;
   color:var(--text);
   background:var(--surface);
   border:1px solid var(--line);
@@ -91,8 +92,8 @@ h2{ font-size:18px; font-weight:600; }
 .days::-webkit-scrollbar{ display:none; }
 
 .day{
-  flex:0 0 58px;
-  padding:9px 0;
+  flex:0 0 52px;
+  padding:5px 0;
   display:grid;
   justify-items:center;
   color:var(--muted);
@@ -105,7 +106,7 @@ h2{ font-size:18px; font-weight:600; }
 }
 .day b{
   color:var(--text);
-  font-size:20px;
+  font-size:18px;
   font-weight:600;
   font-variant-numeric:tabular-nums;
 }
@@ -119,9 +120,9 @@ h2{ font-size:18px; font-weight:600; }
 /* ผังโต๊ะ */
 .status{
   min-height:28px;
-  margin:2px 0 12px;
+  margin:0 0 6px;
   color:var(--muted);
-  font-size:15px;
+  font-size:14px;
 }
 .status button{
   min-height:28px;
@@ -134,8 +135,7 @@ h2{ font-size:18px; font-weight:600; }
 }
 
 .plan-frame{
-  margin:0 -8px;
-  padding:8px 4px;
+  padding:6px 4px;
   background:var(--surface);
   border:1px solid var(--line);
   border-radius:16px;
@@ -200,11 +200,11 @@ h2{ font-size:18px; font-weight:600; }
   display:flex;
   flex-wrap:wrap;
   gap:6px 20px;
-  margin:14px 0 0;
+  margin:10px 0 0;
   padding:0;
   list-style:none;
   color:var(--muted);
-  font-size:14px;
+  font-size:13px;
 }
 .legend li{ display:flex; align-items:center; gap:8px; }
 .legend i{
@@ -231,7 +231,7 @@ h2{ font-size:18px; font-weight:600; }
   display:flex;
   align-items:center;
   gap:10px;
-  max-width:1048px;
+  max-width:888px;
   margin:0 auto;
 }
 .bar-tables{
@@ -257,9 +257,9 @@ h2{ font-size:18px; font-weight:600; }
 
 /* เงื่อนไข */
 .terms{
-  padding-top:24px;
+  padding-top:18px;
   border-top:1px solid var(--line);
-  font-size:15px;
+  font-size:14px;
 }
 .terms h3{
   margin:18px 0 4px;
@@ -272,7 +272,7 @@ h2{ font-size:18px; font-weight:600; }
   display:flex;
   justify-content:space-between;
   gap:16px;
-  padding:9px 0;
+  padding:7px 0;
   border-bottom:1px solid var(--line);
 }
 .terms dd{ margin:0; font-weight:600; text-align:right; }
@@ -280,16 +280,16 @@ h2{ font-size:18px; font-weight:600; }
 
 @media (min-width:860px){
   .page{
-    grid-template-columns:minmax(0,1fr) 340px;
+    grid-template-columns:minmax(0,1fr) 300px;
     grid-template-areas:"plan date" "plan terms";
     grid-template-rows:auto 1fr;
-    gap:28px 48px;
-    padding-top:40px;
+    gap:24px 40px;
+    padding-top:28px;
   }
   .date-section{ grid-area:date; }
   .plan-section{ grid-area:plan; }
   .terms, .admin-panel{ grid-area:terms; }
-  .plan-frame{ margin:0; padding:16px; }
+  .plan-frame{ padding:12px; }
   .days{ flex-wrap:wrap; margin:0; padding:0; overflow:visible; }
   .day{ flex:0 0 calc((100% - 32px) / 5); }
 }
