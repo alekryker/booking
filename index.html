@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="th">
 <head>
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&display=swap" rel="stylesheet">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<title>จองโต๊ะ</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120d0d">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -10,300 +13,353 @@
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
 <style>
+:root{
+  color-scheme:dark;
+  --bg:#120d0d;
+  --surface:#1c1515;
+  --raised:#282020;
+  --line:#3b2f2e;
+  --text:#f4ede6;
+  --muted:#b5a59b;
+  --wine:#a3182b;
+  --wine-hover:#b92238;
+  --tan:#cba98b;
+  --error:#ff9a94;
+}
+
+*{ box-sizing:border-box; }
 
 body{
-  margin:0;  background:radial-gradient(
-    circle at top,
-    #b30000 0%,
-    #5a0000 40%,
-    #1a0000 70%,
-    #000000 100%
-  );
-  
-  
-  font-family: 'Kanit', sans-serif;
-    font-size:20px;
-  padding:14px;
-  text-align:center;
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Anuphan', system-ui, sans-serif;
+  font-size:16px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
 }
 
-.wrapper{
-  max-width:950px;
-  margin:auto;
+button, input{ font:inherit; }
+button{ cursor:pointer; }
+
+:focus-visible{
+  outline:2px solid var(--tan);
+  outline-offset:2px;
 }
 
-svg{
+.page{
+  max-width:1080px;
+  margin:0 auto;
+  padding:24px 16px calc(40px + env(safe-area-inset-bottom));
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:28px;
+}
+
+h1, h2, h3{ margin:0; line-height:1.35; text-wrap:balance; }
+h1{ font-size:28px; font-weight:600; }
+h2{ font-size:18px; font-weight:600; }
+
+/* เลือกวันที่ */
+.date-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin:20px 0 12px;
+}
+
+#date{
+  min-height:44px;
+  padding:0 12px;
+  color:var(--text);
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+
+.days{
+  display:flex;
+  gap:8px;
+  margin:0 -16px;
+  padding:3px 16px;
+  overflow-x:auto;
+  scroll-padding:16px;
+  scrollbar-width:none;
+}
+.days::-webkit-scrollbar{ display:none; }
+
+.day{
+  flex:0 0 58px;
+  padding:9px 0;
+  display:grid;
+  justify-items:center;
+  color:var(--muted);
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:12px;
+  font-size:13px;
+  line-height:1.4;
+  transition:background-color .15s, color .15s;
+}
+.day b{
+  color:var(--text);
+  font-size:20px;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+.day[aria-pressed="true"]{
+  color:#fff;
+  background:var(--wine);
+  border-color:var(--wine);
+}
+.day[aria-pressed="true"] b{ color:#fff; }
+
+/* ผังโต๊ะ */
+.status{
+  min-height:28px;
+  margin:2px 0 12px;
+  color:var(--muted);
+  font-size:15px;
+}
+.status button{
+  min-height:28px;
+  padding:0 4px;
+  color:var(--text);
+  background:none;
+  border:0;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+
+.plan-frame{
+  margin:0 -8px;
+  padding:8px 4px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:16px;
+}
+
+#floor-plan{
+  display:block;
   width:100%;
   height:auto;
+  transition:opacity .2s;
 }
+#floor-plan.loading{ opacity:.45; }
 
-input{
-  padding:8px;
-  margin:5px;
-  border-radius:20px;
-  border:1px solid #ccc;
+.fixture{ fill:none; stroke:#65514c; stroke-width:2; }
+.zone-area{ fill:#372927; }
+.stage{ fill:#472d2a; }
+.booth{ fill:#2b1c1b; }
+.plan-label{
+  fill:#c7b4a8;
+  font-size:22px;
+  font-weight:500;
+  letter-spacing:4px;
+  text-anchor:middle;
 }
+.pictogram{ fill:#c7b4a8; }
 
-button{
-  background:linear-gradient(45deg,#8b0000,#ff0000);
-  border:1px solid #FFD700;
-  box-shadow:0 0 10px rgba(255,215,0,0.4);
+.table{ cursor:pointer; outline:none; }
+.table .hit{ fill:transparent; }
+.table .dot{
+  fill:#f4ede6;
+  stroke:transparent;
+  stroke-width:4;
+  transition:fill .15s, stroke .15s;
 }
-
-
-.table{
-  cursor:pointer;
-  transition:.2s;
-}
-
-.table circle{
-  fill:white;
-  stroke:#8b0000;
-  stroke-width:2;
-}
-
 .table text{
-  font-size:14px;
-  fill:#333;
+  fill:#5e0914;
+  font-size:26px;
+  font-weight:600;
+  text-anchor:middle;
+  dominant-baseline:central;
   pointer-events:none;
 }
+.table.vip .dot{ fill:var(--tan); }
+.table.vip text{ fill:#2a1410; font-size:30px; }
 
-.selected circle{
-   fill:#00c853;
-   stroke:#00ff88;
-   stroke-width:3;
+@media (hover:hover){
+  .table:not(.booked):hover .dot{ stroke:var(--wine-hover); }
+  .day:not([aria-pressed="true"]):hover{ background:var(--raised); }
 }
-.selected text{
-  fill:white;
+.table:focus-visible .dot{ stroke:#fff; }
+
+.table.selected .dot{ fill:var(--wine); stroke:#fff; }
+.table.selected text{ fill:#fff; }
+
+.table.booked{ cursor:not-allowed; }
+.table.booked .dot{
+  fill:#1a1313;
+  stroke:#66534e;
+  stroke-width:2;
+  stroke-dasharray:5 5;
 }
+.table.booked text{ fill:#9c8981; font-weight:400; }
 
-
-.booked circle{
-  fill:#ff0000 !important;   /* แดงสด */
-  stroke:#ff4d4d;
-  stroke-width:3;
-  filter: drop-shadow(0 0 8px #ff0000)
-          drop-shadow(0 0 15px #ff0000);
-}
-
-.booked text{
-  fill:white;
-  font-weight:bold;
-}
-.booked text{
-  fill:white;
-}
-
-
-.vip circle{
-  fill:#00c853;              /* เขียวหลัก */
-  stroke:#00ff88;
-  stroke-width:3;
-
-  filter:
-    drop-shadow(0 0 6px #00ff88)
-    drop-shadow(0 0 14px #00ff88)
-    drop-shadow(0 0 28px rgba(0,255,136,0.6));
-
-  transition:.25s;
-}
-
-
-
-.vip text{
-  fill:white;
-  font-weight:700;
-  letter-spacing:0.5px;
-}
-
-
-
-.vip2 circle{
-   fill:#00c853;
-   stroke:#00ff88;
-   stroke-width:3;
-}
-
-/* updated floor plan styles */
-.table text{
-  font-size:14px;
-  font-weight:700;
-  fill:#7d0012;
-}
-
-.zone circle{
-  fill:none;
-  stroke:#f5efe6;
-  stroke-width:3;
-}
-
-.zone text{
-  fill:#f7f3eb;
-}
-
-.selected.zone circle{
-  fill:#00c853;
-  stroke:#00ff88;
-}
-
-.selected.zone text{
-  fill:#ffffff;
-}
-
-.vip circle{
-  fill:#98000b;
-  stroke:#98000b;
-  stroke-width:3;
-  filter:none;
-}
-
-.vip text{
-  fill:#ffffff;
-  font-weight:700;
-  letter-spacing:0;
-}
-
-
-
-
-/* Popup */
-.overlay{
-  position:fixed;
-  inset:0;
-  background:rgba(0,0,0,0.4);
-  backdrop-filter:blur(6px);
+.legend{
   display:flex;
-  justify-content:center;
-  align-items:center;
-  z-index:9999;
-}
-
-.popup{
-  background:white;
-  padding:30px 40px;
-  border-radius:20px;
-  box-shadow:0 15px 40px rgba(0,0,0,0.3);
-  text-align:center;
-  animation:fadeIn .3s ease;
-}
-
-.popup h3{
-  margin:0 0 10px;
-  color:#8b0000;
-}
-
-.form-row input{
-  display:block;
-  width:70%;        /* 👈 ลดตรงนี้ */
-  margin:0 auto 8px auto;  /* จัดให้อยู่กลาง */
-  padding:8px;
-  font-8px:8px;
-  border-radius:8px;
-  border:2px solid #ccc;
-}
-
-/* ช่อง input */
-.form-row input{
-  flex:1;
-  padding:8px;
-  font-size:8px;
-  border-radius:8px;
-  border:2px solid #ccc;
-  outline:none;
-  font-family:'Kanit', sans-serif;
-  transition:0.3s;
-}
-
-/* ตอนกด */
-.form-row input:focus{
-  border:2px solid #8b0000;
-  box-shadow:0 0 10px rgba(255,0,0,0.4);
-}
-
-/* 📱 Mobile */
-@media (max-width:768px){
-  .form-row{
-    flex-direction:column;
-  }
-
-  .form-row input{
-    font-size:14px;
-    padding:12px;
-  }
-}
-
-@keyframes fadeIn{
-  from{opacity:0; transform:scale(.9);}
-  to{opacity:1; transform:scale(1);}
-}
-.admin-btn{
-  position: fixed;
-  top: 15px;
-  right: 20px;
-  padding: 8px 14px;
-  border: none;
-  border-radius: 8px;
-  background: #8b0000;
-  color: white;
-  cursor: pointer;
-  font-size: 14px;
-  z-index: 9999;
-}
-
-.admin-btn:hover{
-  opacity: 0.8;
-}
-
-.gold-popup{
-  border:3px solid transparent;
-  border-radius:18px;
-  background:
-    linear-gradient(#fff,#fff) padding-box,
-    linear-gradient(45deg,#FFD700,#FFB300,#FFD700) border-box;
-
-  box-shadow:
-    0 0 20px rgba(255,215,0,0.7),
-    0 0 40px rgba(255,215,0,0.35);
-}
-
-/* กล่องเดิมใช้ของคุณได้เลย */
-
-.rules-title{
-  text-align:center;   /* ⭐ หัวข้อกลาง */
-  color:#D4AF37;
-  font-weight:700;
-  margin:18px 0 10px;
-}
-
-/* ⭐ เอาเลข + bullet ออก */
-.rules-list{
+  flex-wrap:wrap;
+  gap:6px 20px;
+  margin:14px 0 0;
+  padding:0;
   list-style:none;
-  padding-left:0;
-  margin:0 0 14px;
-}
-
-/* ⭐ รายละเอียดชิดซ้าย */
-.rules-list li{
-  text-align:left;
-  color:#eaeaea;
-  margin:6px 0;
-  line-height:1.6;
-}
-.booking-terms{
-  max-width:900px;
-  margin:40px auto 80px;
-  padding:28px 32px;
-background: linear-gradient(180deg,#2b0000,#0b0000);
-  border:1px solid rgba(212,175,55,.35);
-  border-radius:18px;
-  color:#ddd;
-  line-height:1.7;
+  color:var(--muted);
   font-size:14px;
 }
+.legend li{ display:flex; align-items:center; gap:8px; }
+.legend i{
+  width:16px;
+  height:16px;
+  border-radius:50%;
+  background:#f4ede6;
+}
+.legend .is-s{ background:var(--tan); }
+.legend .is-booked{ background:#1a1313; border:1px dashed #9c8981; }
 
+/* เงื่อนไข */
+.terms{
+  padding-top:24px;
+  border-top:1px solid var(--line);
+  font-size:15px;
+}
+.terms h3{
+  margin:18px 0 4px;
+  color:var(--muted);
+  font-size:15px;
+  font-weight:500;
+}
+.terms dl{ margin:0; }
+.terms dl div{
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  padding:9px 0;
+  border-bottom:1px solid var(--line);
+}
+.terms dd{ margin:0; font-weight:600; text-align:right; }
+.terms p{ margin:14px 0 0; color:var(--muted); }
 
+@media (min-width:860px){
+  .page{
+    grid-template-columns:minmax(0,1fr) 340px;
+    grid-template-areas:"plan date" "plan terms";
+    grid-template-rows:auto 1fr;
+    gap:28px 48px;
+    padding-top:40px;
+  }
+  .date-section{ grid-area:date; }
+  .plan-section{ grid-area:plan; }
+  .terms{ grid-area:terms; }
+  .plan-frame{ margin:0; padding:16px; }
+  .days{ flex-wrap:wrap; margin:0; padding:0; overflow:visible; }
+  .day{ flex:0 0 calc((100% - 32px) / 5); }
+}
 
+/* หน้าต่างจองและแจ้งเตือน */
+div:where(.swal2-container).swal2-backdrop-show{ background:rgba(8,4,4,.72); }
+div:where(.swal2-container) div:where(.swal2-popup){
+  color:var(--text);
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:18px;
+  font-family:inherit;
+  font-size:16px;
+}
+div:where(.swal2-container) h2:where(.swal2-title){
+  color:var(--text);
+  font-size:22px;
+  font-weight:600;
+}
+div:where(.swal2-container) div:where(.swal2-html-container){
+  color:var(--muted);
+  font-size:16px;
+}
+div:where(.swal2-container) button:where(.swal2-close){ color:var(--muted); }
+div:where(.swal2-container) button:where(.swal2-styled){
+  min-height:48px;
+  padding:0 24px;
+  border-radius:10px;
+  font-size:16px;
+  font-weight:600;
+}
 
+div:where(.swal2-container) .booking-sheet.swal2-popup{
+  width:min(440px,100%);
+  padding:8px 0 20px;
+}
+.booking-sheet .swal2-title.swal2-title{ padding:14px 24px 0; text-align:left; }
+.booking-sheet .swal2-html-container.swal2-html-container{
+  margin:0;
+  padding:0 24px;
+  text-align:left;
+}
+.booking-form label{
+  display:block;
+  margin-top:16px;
+  color:var(--text);
+  font-size:15px;
+  font-weight:500;
+}
+.booking-form input{
+  display:block;
+  width:100%;
+  height:48px;
+  margin-top:6px;
+  padding:0 14px;
+  color:var(--text);
+  background:var(--bg);
+  border:1px solid #65514c;
+  border-radius:10px;
+  font-size:16px;
+}
+.booking-form input:focus{
+  outline:2px solid var(--tan);
+  outline-offset:-1px;
+}
+#booking-error{
+  min-height:24px;
+  margin:10px 0 6px;
+  color:var(--error);
+  font-size:14px;
+}
+#booking-confirm{
+  width:100%;
+  min-height:50px;
+  color:#fff;
+  background:var(--wine);
+  border:0;
+  border-radius:10px;
+  font-weight:600;
+}
+#booking-confirm:hover{ background:var(--wine-hover); }
+#booking-confirm:disabled{ opacity:.55; }
+
+.summary{ margin:4px 0 0; }
+.summary div{
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  padding:10px 0;
+  border-bottom:1px solid var(--line);
+}
+.summary dd{ margin:0; color:var(--text); font-weight:600; text-align:right; overflow-wrap:anywhere; }
+.send-note{ margin:16px 0 0; font-size:14px; }
+
+@media (max-width:600px){
+  .swal2-container.sheet-container.sheet-container{ padding:0; }
+  div:where(.swal2-container) .booking-sheet.swal2-popup{
+    width:100%;
+    border-width:1px 0 0;
+    border-radius:20px 20px 0 0;
+    padding-bottom:calc(20px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion:reduce){
+  *, *::before, *::after{ transition:none !important; animation-duration:.01ms !important; }
+}
 </style>
 
 <script>
@@ -420,7 +476,7 @@ async function showAddFriendRequired() {
     html: `ต้องเป็นเพื่อนกับ <b>@${OA_ID}</b> ก่อนใช้งานหน้านี้`,
     icon: "info",
     confirmButtonText: "แอดเพื่อน @" + OA_ID,
-    confirmButtonColor: "#8b0000",
+    confirmButtonColor: "#a3182b",
     allowOutsideClick: false,
     allowEscapeKey: false
   });
@@ -488,118 +544,77 @@ window.addEventListener("DOMContentLoaded", () => {
 </head>
 <body>
 
+<main class="page">
 
-<div style="margin-top:10px;">
-  <div style="
-    font-size:25px;        /* ขยายตัวอักษร */
-    color:white;         /* เปลี่ยนเป็นแดงเข้มให้เด่น */
-    font-weight:bold;      /* ทำให้หนา */
-    margin-bottom:8px;
-  ">
-    กรุณาเลือกวันที่จอง
+<section class="date-section">
+  <h1>จองโต๊ะ</h1>
+  <div class="date-head">
+    <h2><label for="date">วันที่จอง</label></h2>
+    <input type="date" id="date" onchange="onDateChange()">
+  </div>
+  <div class="days" id="days" role="group" aria-label="เลือกวันที่"></div>
+</section>
+
+<section class="plan-section">
+  <h2>แตะโต๊ะที่ต้องการ</h2>
+  <div class="status" id="plan-status" role="status"></div>
+
+  <div class="plan-frame">
+  <svg id="floor-plan" viewBox="8 6 846 1070" role="group" aria-label="ผังโต๊ะ">
+    <!-- BAR -->
+    <rect class="fixture" x="96" y="25" width="266" height="80" rx="10"/>
+    <text class="plan-label" x="231" y="73">BAR</text>
+    <rect class="fixture" x="572" y="25" width="266" height="80" rx="10"/>
+    <text class="plan-label" x="707" y="73">BAR</text>
+
+    <!-- TOILET -->
+    <g class="pictogram" role="img" aria-label="ห้องน้ำ">
+      <circle cx="447" cy="39" r="7"/>
+      <path d="M439 49h16a5 5 0 0 1 5 5v20h-5V58h-1v41h-6V76h-2v23h-6V58h-1v16h-5V54a5 5 0 0 1 5-5z"/>
+      <rect x="466" y="32" width="2" height="67"/>
+      <circle cx="487" cy="39" r="7"/>
+      <path d="M481 49h12a4 4 0 0 1 4 3l6 20-5 2-5-16 7 24h-7v17h-5V82h-2v17h-5V82h-7l7-24-5 16-5-2 6-20a4 4 0 0 1 4-3z"/>
+    </g>
+
+    <!-- D ZONE -->
+    <rect class="zone-area" x="134" y="338" width="92" height="466" rx="10"/>
+    <path class="stage" d="M264 304 A276 273.5 0 0 1 264 851 Z"/>
+    <path class="booth" d="M264 410 A147 171.5 0 0 1 264 753 Z"/>
+    <text class="plan-label" transform="translate(327 580) rotate(-90)">DJ BOOTH</text>
+
+    <!-- B ZONE -->
+    <rect class="zone-area" x="594" y="237" width="112" height="668" rx="10"/>
+
+    <!-- ENTRANCE -->
+    <rect class="fixture" x="602" y="979" width="236" height="80" rx="10"/>
+    <text class="plan-label" x="722" y="1027">ENTRANCE</text>
+  </svg>
   </div>
 
-  <input type="date" id="date" onchange="loadBooked()" 
-        style="
-  padding:10px 15px;
-  border-radius:15px;
-  border:2px solid #8b0000;
-  outline:none;
-  font-size:14px;
-  text-align:center;
-">
-</div>
-
-<!-- <div class="form-row">
-  <input type="text" id="name" placeholder="ชื่อผู้จอง">
-  <input type="tel"id="slay" placeholder="จำนวนคน">
-  <input type="text" id="phone" placeholder="เบอร์โทร">
-</div> -->
-<!-- 
-<button onclick="reserve()"
-  style="
-    width:30%;
-    padding:14px;
-    font-size:16px;
-    font-weight:bold;
-    border:none;
-    border-radius:16px;
-    background:linear-gradient(45deg,#8b0000,#ff0000);
-    color:white;
-    cursor:pointer;
-    margin-top:8px;
-    transition:0.3s;
-  ">
-  🔥 ยืนยัน
-</button> -->
-
-<div style="margin-top:10px;">
-  <div style="
-    font-size:18px;        /* ขยายตัวอักษร */
-    color:white;         /* เปลี่ยนเป็นแดงเข้มให้เด่น */
-    font-weight:bold;      /* ทำให้หนา */
-    margin-bottom:8px;
-  ">
-    กดที่เลขโต๊ะเพื่อจอง
-  </div>
-<div class="wrapper">
-
-<svg viewBox="0 0 1080 1080" aria-label="booking floor plan">
-  <rect x="0" y="0" width="1080" height="1080" fill="#ececec"/>
-
-  <!-- BAR -->
-  <rect x="96" y="29" width="266" height="84" rx="20" fill="none" stroke="#9b6e60" stroke-width="4"/>
-  <text x="229" y="79" text-anchor="middle" fill="#9b6e60" font-size="24" letter-spacing="12">BAR</text>
-
-  <rect x="742" y="21" width="266" height="84" rx="20" fill="none" stroke="#9b6e60" stroke-width="4"/>
-  <text x="875" y="70" text-anchor="middle" fill="#9b6e60" font-size="24" letter-spacing="12">BAR</text>
-
-  <!-- TOILET with Flaticon icon -->
-  <rect x="496" y="23" width="91" height="85" rx="18" fill="#bab5a7"/>
-  <image href="data:image/png;base64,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" x="515" y="38" width="54" height="54" preserveAspectRatio="xMidYMid meet"/>
-
-  <!-- LEFT D BLOCK -->
-  <rect x="134" y="338" width="96" height="467" fill="#b59880"/>
-
-  <!-- MAIN D ZONE -->
-  <path d="M264 304 L264 851 A276 274 0 0 0 264 304 Z" fill="#a87664"/>
-  <path d="M262 410 A147 171 0 0 1 262 753" fill="none" stroke="#f5efe6" stroke-width="4"/>
-  <text x="307" y="582" text-anchor="middle" fill="#f7f3eb" font-size="26" font-weight="700" transform="rotate(-90 307 582)">DJ BOOTH</text>
-
-  <!-- RIGHT B BLOCK -->
-  <rect x="680" y="237" width="120" height="668" fill="#b59880"/>
-
-  <!-- ENTRANCE -->
-  <rect x="782" y="979" width="237" height="86" rx="22" fill="#b59880"/>
-  <text x="900" y="1030" text-anchor="middle" fill="#f7f3eb" font-size="24" letter-spacing="12">ENTRANCE</text>
-</svg>
-
-</div>
-
-
-  <h3 class="rules-title">เงื่อนไขการจอง</h3>
-
-<div class="booking-terms">
-  
-  <h3 class="rules-title">เงื่อนไขการจองโต๊ะ</h3>
-
-  <ul class="rules-list">
-    <li>- 1 โต๊ะ สามารถอยู่ได้สูงสุด 4 ท่าน</li>
-    <li>- จองโต๊ะได้จนถึงเวลา 22:00 น.</li>
-    <li>- จองล่วงหน้าได้สูงสุด 1 เดือน</li>
+  <ul class="legend">
+    <li><i></i>ว่าง</li>
+    <li><i class="is-s"></i>โต๊ะ S ว่าง</li>
+    <li><i class="is-booked"></i>จองแล้ว</li>
   </ul>
+</section>
 
-  <h3 class="rules-title">เงื่อนไขการปล่อยโต๊ะ</h3>
+<section class="terms">
+  <h2>เงื่อนไขการจอง</h2>
+  <h3>การจองโต๊ะ</h3>
+  <dl>
+    <div><dt>จำนวนคนต่อโต๊ะ</dt><dd>สูงสุด 4 ท่าน</dd></div>
+    <div><dt>จองได้ถึงเวลา</dt><dd>22:00 น.</dd></div>
+    <div><dt>จองล่วงหน้า</dt><dd>สูงสุด 1 เดือน</dd></div>
+  </dl>
+  <h3>เวลารับโต๊ะ</h3>
+  <dl>
+    <div><dt>อาทิตย์–พฤหัสบดี</dt><dd>ก่อน 23:30 น.</dd></div>
+    <div><dt>ศุกร์–เสาร์</dt><dd>ก่อน 22:30 น.</dd></div>
+  </dl>
+  <p>หากไม่มารับโต๊ะในเวลาที่กำหนด ทางร้านจะปล่อยโต๊ะทันที</p>
+</section>
 
-  <ul class="rules-list">
-    <li>- อาทิตย์-พฤหัสบดี มารับโต๊ะก่อน 23:30 น.</li>
-    <li>- ศุกร์-เสาร์ รับโต๊ะก่อน 22:30 น.</li>
-    <li>***หากไม่มารับโต๊ะในเวลาที่กำหนด ทางร้านจะทำการปล่อยโต๊ะทันที</li>
-  </ul>
-
-</div>
-
-
+</main>
 
 <script>
 
@@ -785,21 +800,54 @@ function goAdmin(){
   window.location.href = baseUrl + "?page=admin&pass=" + pass;
 }
 
+function toDateValue(d){
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
+function formatThaiDate(value){
+  return new Date(value + "T00:00:00").toLocaleDateString("th-TH", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric"
+  });
+}
+
+function drawDays(){
+  const strip = document.getElementById("days");
+  const today = new Date();
+
+  for (let i = 0; i < 10; i++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+    const value = toDateValue(d);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "day";
+    button.dataset.date = value;
+    button.setAttribute("aria-label", formatThaiDate(value));
+    button.innerHTML = `
+      <span>${i === 0 ? "วันนี้" : d.toLocaleDateString("th-TH", { weekday: "short" })}</span>
+      <b>${d.getDate()}</b>
+      <span>${d.toLocaleDateString("th-TH", { month: "short" })}</span>`;
+    button.addEventListener("click", () => {
+      document.getElementById("date").value = value;
+      onDateChange();
+    });
+    strip.appendChild(button);
+  }
+}
+
+function onDateChange(){
+  const value = document.getElementById("date").value;
+  document.querySelectorAll(".day").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.date === value));
+  });
+  loadBooked();
+}
+
 window.addEventListener("DOMContentLoaded", function() {
-    const today = new Date();
-    
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-
-    const formattedDate = `${year}-${month}-${day}`;
-    
-    document.getElementById("date").value = formattedDate;
-
-    // ถ้ามีฟังก์ชันโหลดโต๊ะที่จองแล้ว
-    if (typeof loadBooked === "function") {
-        loadBooked();
-    }
+  document.getElementById("date").value = toDateValue(new Date());
+  drawDays();
+  onDateChange();
 });
 </script>
 
@@ -807,16 +855,16 @@ window.addEventListener("DOMContentLoaded", function() {
 <script>
 
 const tables = {
-  "T1":[972,882],
-  "T2":[972,794],
-  "T3":[972,707],
-  "T4":[972,619],
-  "T5":[972,532],
-  "T6":[972,445],
-  "T7":[972,357],
-  "T8":[972,270],
-  "T9":[972,183],
-  "T10":[740,176],
+  "T1":[802,882],
+  "T2":[802,794],
+  "T3":[802,707],
+  "T4":[802,619],
+  "T5":[802,532],
+  "T6":[802,445],
+  "T7":[802,357],
+  "T8":[802,270],
+  "T9":[802,183],
+  "T10":[650,176],
   "T11":[442,176],
   "T12":[349,176],
   "T13":[243,176],
@@ -833,13 +881,13 @@ const tables = {
   "S2":[67,918,"vip"],
   "S3":[69,267,"vip"],
   "S4":[67,160,"vip"],
-  "B1":[740,289,"zone"],
-  "B2":[740,388,"zone"],
-  "B3":[740,487,"zone"],
-  "B4":[740,586,"zone"],
-  "B5":[740,685,"zone"],
-  "B6":[740,774,"zone"],
-  "B7":[740,862,"zone"],
+  "B1":[650,289,"zone"],
+  "B2":[650,388,"zone"],
+  "B3":[650,487,"zone"],
+  "B4":[650,586,"zone"],
+  "B5":[650,685,"zone"],
+  "B6":[650,774,"zone"],
+  "B7":[650,862,"zone"],
   "D1":[319,356,"zone"],
   "D2":[405,407,"zone"],
   "D3":[470,486,"zone"],
@@ -863,7 +911,7 @@ let prefetchedLineNamePromise = null;
 let selectedTable=null;
 
 function drawTables(){
-  const svg=document.querySelector("svg");
+  const svg=document.getElementById("floor-plan");
   tableElements.clear();
 
   for(let id in tables){
@@ -873,34 +921,39 @@ function drawTables(){
     g.setAttribute("class","table "+(cls||""));
     g.setAttribute("data-id",id);
 
-    const circle=document.createElementNS("http://www.w3.org/2000/svg","circle");
-    circle.setAttribute("cx",x);
-    circle.setAttribute("cy",y);
+    g.setAttribute("role","button");
+    g.setAttribute("tabindex","0");
+    g.setAttribute("aria-label","โต๊ะ "+id);
 
-    if(cls === "vip"){
-      circle.setAttribute("r",38);
-    } else if (cls === "zone") {
-      circle.setAttribute("r",30);
-    } else {
-      circle.setAttribute("r",29);
-    }
+    const radius = cls === "vip" ? 42 : 34;
+    [["hit", radius + 5], ["dot", radius]].forEach(([name, r]) => {
+      const circle=document.createElementNS("http://www.w3.org/2000/svg","circle");
+      circle.setAttribute("class",name);
+      circle.setAttribute("cx",x);
+      circle.setAttribute("cy",y);
+      circle.setAttribute("r",r);
+      g.appendChild(circle);
+    });
 
     const text=document.createElementNS("http://www.w3.org/2000/svg","text");
     text.setAttribute("x",x);
-    text.setAttribute("y",y+5);
-    text.setAttribute("text-anchor","middle");
+    text.setAttribute("y",y);
     text.textContent=id;
-
-    g.appendChild(circle);
     g.appendChild(text);
     tableElements.set(id, g);
+
+    g.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      g.dispatchEvent(new MouseEvent("click"));
+    });
 
     g.addEventListener("click", async ()=>{
       if(g.classList.contains("booked")) return;
 
       const date = document.getElementById("date").value;
       if(!date){
-        Swal.fire({ icon:'warning', title:'กรุณาเลือกวันที่ก่อน' });
+        Swal.fire({ icon:'warning', title:'กรุณาเลือกวันที่ก่อน', confirmButtonText:'ตกลง', confirmButtonColor:'#a3182b' });
         return;
       }
 
@@ -912,21 +965,27 @@ function drawTables(){
 
       Swal.fire({
         title: `จองโต๊ะ ${id}`,
+        position: window.matchMedia("(max-width:600px)").matches ? "bottom" : "center",
+        customClass: { container: "sheet-container", popup: "booking-sheet" },
         showCloseButton: true,
+        closeButtonAriaLabel: "ปิด",
         showConfirmButton: false,
         html: `
-          <input id="swal-name" class="swal2-input" value="${escapeHtmlAttr(cachedName)}" placeholder="ชื่อผู้จอง**">
-          <input id="swal-slay" class="swal2-input" placeholder="จำนวนคน**" type="number" min="1">
-          <input id="swal-phone" class="swal2-input" placeholder="เบอร์โทร**" inputmode="tel">
-          <div id="booking-error" style="min-height:20px;color:#d32f2f;font-size:14px;margin:8px 0;"></div>
-          <div style="display:flex;justify-content:center;gap:12px;margin-top:18px;">
-            <button id="booking-confirm" type="button" style="padding:12px 22px;border-radius:8px;color:#fff;font-size:16px;font-weight:700;">ยืนยันการจอง</button>
-            <button id="booking-close" type="button" style="padding:12px 22px;border-radius:8px;background:#999;color:#fff;font-size:16px;font-weight:700;border:0;">ปิด</button>
+          <div>${formatThaiDate(date)}</div>
+          <div class="booking-form">
+            <label for="swal-name">ชื่อผู้จอง</label>
+            <input id="swal-name" value="${escapeHtmlAttr(cachedName)}" autocomplete="name">
+            <label for="swal-slay">จำนวนคน</label>
+            <input id="swal-slay" type="number" min="1" inputmode="numeric">
+            <label for="swal-phone">เบอร์โทร</label>
+            <input id="swal-phone" type="tel" autocomplete="tel">
+            <div id="booking-error" role="alert"></div>
+            <button id="booking-confirm" type="button">ยืนยันการจอง</button>
           </div>
         `,
+        didClose: () => g.classList.remove("selected"),
         didOpen: () => {
           const confirmButton = document.getElementById("booking-confirm");
-          const closeButton = document.getElementById("booking-close");
           const errorBox = document.getElementById("booking-error");
           const nameInput = document.getElementById("swal-name");
 
@@ -935,8 +994,6 @@ function drawTables(){
               if (name && !nameInput.value) nameInput.value = name;
             }).catch(() => {});
           }
-
-          closeButton.addEventListener("click", () => Swal.close());
 
           confirmButton.addEventListener("click", async () => {
             const data = {
@@ -951,14 +1008,13 @@ function drawTables(){
             }
 
             confirmButton.disabled = true;
-            closeButton.disabled = true;
             errorBox.textContent = "";
             const bookingId = "booking_" + Date.now() + "_" + Math.random().toString(36).slice(2);
             const lineUserId = await getLineUserId().catch(() => "");
             Swal.close();
 
             Swal.fire({
-              title: "กำลังจอง...",
+              title: "กำลังจองโต๊ะ " + id,
               allowOutsideClick: false,
               didOpen: () => { Swal.showLoading(); }
             });
@@ -969,13 +1025,13 @@ function drawTables(){
                 slay: data.slay,
                 phone: data.phone,
                 date: date,
-                table: selectedTable,
+                table: id,
                 bookingId: bookingId,
                 lineUserId: lineUserId
               }
             }).then(async function(res){
               if(res.status === "taken"){
-                Swal.fire({ icon:"error", title:"โต๊ะถูกจองแล้ว" });
+                Swal.fire({ icon:"error", title:`โต๊ะ ${id} ถูกจองแล้ว`, text:"กรุณาเลือกโต๊ะอื่น", confirmButtonText:"เลือกโต๊ะใหม่", confirmButtonColor:"#a3182b" });
                 loadBooked({ force: true });
                 return;
               }
@@ -985,28 +1041,30 @@ function drawTables(){
 
               const flexResult = await sendReservationFlex(res.flexMessage);
               const flexDetail = !flexResult.sent
-                ? `<br><small style="color:#888">LINE status: ${flexResult.status || "-"}<br>${escapeHtmlAttr(flexResult.message || "ไม่ทราบสาเหตุ")}</small>`
+                ? `<p class="send-note">ส่งข้อความยืนยันเข้า LINE ไม่สำเร็จ กรุณาบันทึกหน้าจอนี้ไว้<br><small>${escapeHtmlAttr(flexResult.message || flexResult.status || "ไม่ทราบสาเหตุ")}</small></p>`
                 : "";
 
               if (flexResult.sent && closeLiffWindow()) return;
 
               Swal.fire({
-                icon: flexResult.sent ? "success" : "warning",
-                title:"จองสำเร็จ 🎉",
+                icon: "success",
+                title: "จองสำเร็จ",
+                confirmButtonText: "เสร็จสิ้น",
+                confirmButtonColor: "#a3182b",
                 html: `
-                  <div style="font-size:16px">
-                    วันที่จอง: <b>${date}</b><br>
-                    หมายเลขโต๊ะ: <b>${selectedTable}</b><br>
-                    คุณ: <b>${data.name}</b><br><br>
-                    ${flexDetail}
-                  </div>
+                  <dl class="summary">
+                    <div><dt>โต๊ะ</dt><dd>${id}</dd></div>
+                    <div><dt>วันที่</dt><dd>${formatThaiDate(date)}</dd></div>
+                    <div><dt>ชื่อผู้จอง</dt><dd>${escapeHtmlAttr(data.name)}</dd></div>
+                    <div><dt>จำนวนคน</dt><dd>${escapeHtmlAttr(data.slay)}</dd></div>
+                  </dl>
+                  ${flexDetail}
                 `
               });
             }).catch(function(error){
-              Swal.fire({ icon:"error", title:"จองไม่สำเร็จ", text:error.message });
+              Swal.fire({ icon:"error", title:"จองไม่สำเร็จ", text:error.message, confirmButtonText:"ปิด", confirmButtonColor:"#a3182b" });
             }).finally(() => {
               confirmButton.disabled = false;
-              closeButton.disabled = false;
             });
           });
         }
@@ -1018,11 +1076,32 @@ function drawTables(){
 }
 
 function markBookedTables(bookedIds){
-  document.querySelectorAll('.table').forEach(t=>t.classList.remove('booked'));
-  (bookedIds || []).forEach(id => {
-    const el = tableElements.get(id);
-    if (el) el.classList.add('booked');
+  const booked = new Set(bookedIds || []);
+  let free = 0;
+
+  tableElements.forEach((el, id) => {
+    const isBooked = booked.has(id);
+    if (!isBooked) free++;
+    el.classList.toggle("booked", isBooked);
+    el.setAttribute("aria-disabled", String(isBooked));
+    el.setAttribute("aria-label", `โต๊ะ ${id} ${isBooked ? "จองแล้ว" : "ว่าง"}`);
   });
+
+  setPlanStatus(free ? `ว่าง ${free} จาก ${tableElements.size} โต๊ะ` : "โต๊ะเต็มแล้ว ลองเลือกวันอื่น");
+}
+
+function setPlanStatus(message, { loading = false, retry = false } = {}){
+  const status = document.getElementById("plan-status");
+  document.getElementById("floor-plan").classList.toggle("loading", loading);
+  status.textContent = message;
+
+  if (retry) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "ลองใหม่";
+    button.addEventListener("click", () => loadBooked({ force: true }));
+    status.append(" ", button);
+  }
 }
 
 function prefetchLineName(){
@@ -1063,6 +1142,8 @@ function loadBooked(options = {}){
   }
 
   bookedRequestDate = date;
+  if (!bookedCache.has(date)) markBookedTables([]);
+  setPlanStatus("กำลังเช็กโต๊ะว่าง", { loading: true });
   bookedRequestPromise = apiPost("getBookedTables", { date: date })
     .then(function(res){
       const booked = Array.isArray(res.booked) ? res.booked : [];
@@ -1074,6 +1155,9 @@ function loadBooked(options = {}){
     })
     .catch(function(error){
       console.error(error);
+      if (document.getElementById("date").value === date) {
+        setPlanStatus("โหลดสถานะโต๊ะไม่สำเร็จ", { retry: true });
+      }
       return bookedCache.get(date) || [];
     })
     .finally(function(){
@@ -1098,7 +1182,7 @@ if(!selectedTable || !name || !slay || !phone || !date){
     icon: 'warning',
     title: 'ข้อมูลไม่ครบ',
     html: 'กรุณากรอกข้อมูลให้ครบทุกช่อง<br><b>และเลือกโต๊ะที่ต้องการ</b>',
-    confirmButtonColor: '#8b0000'
+    confirmButtonColor: '#a3182b'
   });
 
   return;
@@ -1124,9 +1208,9 @@ apiPost("saveReservation", {
   // แสดง SweetAlert สำเร็จ
 Swal.fire({
   icon: "success",
-  title: "จองสำเร็จ 🎉",
+  title: "จองสำเร็จ",
   text: "ระบบบันทึกการจองเรียบร้อยแล้ว",
-  confirmButtonColor: "#8B0000",
+  confirmButtonColor: "#a3182b",
   confirmButtonText: "ยืนยัน"
 }).then(() => {
 
@@ -1149,7 +1233,7 @@ Swal.fire({
     icon:"error",
     title:"จองไม่สำเร็จ",
     text:error.message,
-    confirmButtonColor:"#8B0000"
+    confirmButtonColor:"#a3182b"
   });
 });
 
@@ -1163,7 +1247,7 @@ function showPopup(){
   overlay.className="overlay";
   overlay.innerHTML=`
     <div class="popup">
-      <h3>🎉 จองสำเร็จ</h3>
+      <h3>จองสำเร็จ</h3>
       <p>โต๊ะ ${selectedTable} ถูกจองเรียบร้อยแล้ว</p>
       <button onclick="this.closest('.overlay').remove()">ปิด</button>
     </div>
