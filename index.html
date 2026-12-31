@@ -182,12 +182,12 @@ h2{ font-size:18px; font-weight:600; }
 .table.vip text{ fill:#2a1410; font-size:30px; }
 
 @media (hover:hover){
-  .table:not(.booked):hover .dot{ stroke:#8f7466; }
+  .table:not(.booked):not(.selected):hover .dot{ stroke:#8f7466; }
   .day:not([aria-pressed="true"]):hover{ background:var(--raised); }
 }
 .table:focus-visible .dot{ stroke:#fff; }
 
-.table.selected .dot{ fill:var(--bg); stroke:#fff; }
+.table.selected .dot{ fill:var(--bg); stroke:#fff; stroke-width:6; }
 .table.selected text{ fill:#fff; }
 
 .table.booked{ cursor:not-allowed; }
@@ -215,6 +215,45 @@ h2{ font-size:18px; font-weight:600; }
 }
 .legend .is-s{ background:var(--tan); }
 .legend .is-booked{ background:var(--booked); }
+
+.legend .is-selected{ background:var(--bg); border:2px solid #fff; }
+
+.booking-bar{
+  position:fixed;
+  inset:auto 0 0;
+  z-index:10;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  background:var(--raised);
+  border-top:1px solid #65514c;
+}
+.booking-bar[hidden]{ display:none; }
+.bar-inner{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  max-width:1048px;
+  margin:0 auto;
+}
+.bar-tables{
+  flex:1;
+  min-width:0;
+  max-height:52px;
+  overflow-y:auto;
+  font-size:17px;
+  font-weight:600;
+}
+.bar-book{
+  min-height:48px;
+  padding:0 20px;
+  flex:none;
+  color:#fff;
+  background:var(--wine);
+  border:0;
+  border-radius:10px;
+  font-weight:600;
+}
+.bar-book:hover{ background:var(--wine-hover); }
+.has-selection .page{ padding-bottom:calc(110px + env(safe-area-inset-bottom)); }
 
 /* เงื่อนไข */
 .terms{
@@ -268,7 +307,6 @@ h2{ font-size:18px; font-weight:600; }
 .admin .terms{ display:none; }
 .admin #admin-exit{ display:block; }
 .admin .table.booked{ cursor:pointer; }
-.table.busy{ opacity:.45; }
 .plain-button{
   min-height:44px;
   padding:0 16px;
@@ -404,6 +442,7 @@ div:where(.swal2-container) .booking-sheet.swal2-popup{
 }
 .summary dd{ margin:0; color:var(--text); font-weight:600; text-align:right; overflow-wrap:anywhere; }
 .send-note{ margin:16px 0 0; font-size:14px; }
+.send-note.problem{ color:var(--error); font-size:15px; }
 
 @media (max-width:600px){
   .swal2-container.sheet-container.sheet-container{ padding:0; }
@@ -617,7 +656,7 @@ window.addEventListener("DOMContentLoaded", () => {
 </section>
 
 <section class="plan-section">
-  <h2 id="plan-title">แตะโต๊ะที่ต้องการ</h2>
+  <h2 id="plan-title">แตะโต๊ะที่ต้องการ เลือกได้หลายโต๊ะ</h2>
   <div class="status" id="plan-status" role="status"></div>
 
   <div class="plan-frame">
@@ -655,6 +694,7 @@ window.addEventListener("DOMContentLoaded", () => {
   <ul class="legend">
     <li><i></i>ว่าง</li>
     <li><i class="is-s"></i>โต๊ะ S ว่าง</li>
+    <li><i class="is-selected"></i>ที่เลือก</li>
     <li><i class="is-booked"></i>จองแล้ว</li>
   </ul>
 </section>
@@ -683,6 +723,14 @@ window.addEventListener("DOMContentLoaded", () => {
 </section>
 
 </main>
+
+<div class="booking-bar" id="booking-bar" role="region" aria-label="โต๊ะที่เลือก" hidden>
+  <div class="bar-inner">
+    <div class="bar-tables" id="bar-tables" aria-live="polite"></div>
+    <button type="button" class="plain-button" onclick="clearSelection()">ล้าง</button>
+    <button type="button" class="bar-book" id="bar-book" onclick="bookSelected()"></button>
+  </div>
+</div>
 
 <script>
 
@@ -761,7 +809,7 @@ function jsonpRequest(url, params, timeoutMs = 8000) {
   });
 }
 
-async function sendReservationFlex(flexMessage) {
+async function sendReservationFlex(flexMessages) {
   if (!liffReady && window.liff) {
     try {
       await ensureLiffInit();
@@ -770,7 +818,7 @@ async function sendReservationFlex(flexMessage) {
     }
   }
 
-  if (!liffReady || !window.liff || !liff.isInClient() || !flexMessage) {
+  if (!liffReady || !window.liff || !liff.isInClient() || !flexMessages.length) {
     const inClient = window.liff && liff.isInClient ? liff.isInClient() : false;
     const loggedIn = window.liff && liff.isLoggedIn ? liff.isLoggedIn() : false;
     return {
@@ -781,7 +829,7 @@ async function sendReservationFlex(flexMessage) {
   }
 
   try {
-    await liff.sendMessages([flexMessage]);
+    await liff.sendMessages(flexMessages);
     return { sent: true };
   } catch (error) {
     return {
@@ -900,6 +948,7 @@ function onDateChange(){
   document.querySelectorAll(".day").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.date === value));
   });
+  clearSelection();
   loadBooked();
   if (adminMode) loadAdminBookings();
 }
@@ -968,7 +1017,7 @@ let bookedRequestDate = "";
 let bookedRequestPromise = null;
 let prefetchedLineNamePromise = null;
 
-let selectedTable=null;
+const selectedTables = new Set();
 
 function drawTables(){
   const svg=document.getElementById("floor-plan");
@@ -1008,132 +1057,195 @@ function drawTables(){
       g.dispatchEvent(new MouseEvent("click"));
     });
 
-    g.addEventListener("click", async ()=>{
-      if(adminMode) { adminTapTable(id); return; }
-      if(g.classList.contains("booked")) return;
-
-      const date = document.getElementById("date").value;
-      if(!date){
-        Swal.fire({ icon:'warning', title:'กรุณาเลือกวันที่ก่อน', confirmButtonText:'ตกลง', confirmButtonColor:'#a3182b' });
-        return;
-      }
-
-      selectedTable = id;
-      document.querySelectorAll('.table').forEach(t => t.classList.remove('selected'));
-      g.classList.add('selected');
-
-      const cachedName = (lineProfile && lineProfile.displayName) || "";
-
-      Swal.fire({
-        title: `จองโต๊ะ ${id}`,
-        position: window.matchMedia("(max-width:600px)").matches ? "bottom" : "center",
-        customClass: { container: "sheet-container", popup: "booking-sheet" },
-        showCloseButton: true,
-        closeButtonAriaLabel: "ปิด",
-        showConfirmButton: false,
-        html: `
-          <div>${formatThaiDate(date)}</div>
-          <div class="booking-form">
-            <label for="swal-name">ชื่อผู้จอง</label>
-            <input id="swal-name" value="${escapeHtmlAttr(cachedName)}" autocomplete="name">
-            <label for="swal-slay">จำนวนคน</label>
-            <input id="swal-slay" type="number" min="1" inputmode="numeric">
-            <label for="swal-phone">เบอร์โทร <span class="optional">(ไม่บังคับ)</span></label>
-            <input id="swal-phone" type="tel" autocomplete="tel">
-            <div id="booking-error" role="alert"></div>
-            <button id="booking-confirm" type="button">ยืนยันการจอง</button>
-          </div>
-        `,
-        didClose: () => g.classList.remove("selected"),
-        didOpen: () => {
-          const confirmButton = document.getElementById("booking-confirm");
-          const errorBox = document.getElementById("booking-error");
-          const nameInput = document.getElementById("swal-name");
-
-          if (!nameInput.value) {
-            prefetchLineName().then((name) => {
-              if (name && !nameInput.value) nameInput.value = name;
-            }).catch(() => {});
-          }
-
-          confirmButton.addEventListener("click", async () => {
-            const data = {
-              name: document.getElementById("swal-name").value.trim(),
-              slay: document.getElementById("swal-slay").value,
-              phone: document.getElementById("swal-phone").value.trim()
-            };
-
-            if (!data.name || !data.slay) {
-              errorBox.textContent = "กรุณากรอกชื่อและจำนวนคน";
-              return;
-            }
-
-            confirmButton.disabled = true;
-            errorBox.textContent = "";
-            const bookingId = "booking_" + Date.now() + "_" + Math.random().toString(36).slice(2);
-            const lineUserId = await getLineUserId().catch(() => "");
-            Swal.close();
-
-            Swal.fire({
-              title: "กำลังจองโต๊ะ " + id,
-              allowOutsideClick: false,
-              didOpen: () => { Swal.showLoading(); }
-            });
-
-            apiPost("saveReservation", {
-              data: {
-                name: data.name,
-                slay: data.slay,
-                phone: data.phone,
-                date: date,
-                table: id,
-                bookingId: bookingId,
-                lineUserId: lineUserId
-              }
-            }).then(async function(res){
-              if(res.status === "taken"){
-                Swal.fire({ icon:"error", title:`โต๊ะ ${id} ถูกจองแล้ว`, text:"กรุณาเลือกโต๊ะอื่น", confirmButtonText:"เลือกโต๊ะใหม่", confirmButtonColor:"#a3182b" });
-                loadBooked({ force: true });
-                return;
-              }
-
-              bookedCache.delete(date);
-              await loadBooked({ force: true });
-
-              const flexResult = await sendReservationFlex(res.flexMessage);
-              const flexDetail = !flexResult.sent
-                ? `<p class="send-note">ส่งข้อความยืนยันเข้า LINE ไม่สำเร็จ กรุณาบันทึกหน้าจอนี้ไว้<br><small>${escapeHtmlAttr(flexResult.message || flexResult.status || "ไม่ทราบสาเหตุ")}</small></p>`
-                : "";
-
-              if (flexResult.sent && closeLiffWindow()) return;
-
-              Swal.fire({
-                icon: "success",
-                title: "จองสำเร็จ",
-                confirmButtonText: "เสร็จสิ้น",
-                confirmButtonColor: "#a3182b",
-                html: `
-                  <dl class="summary">
-                    <div><dt>โต๊ะ</dt><dd>${id}</dd></div>
-                    <div><dt>วันที่</dt><dd>${formatThaiDate(date)}</dd></div>
-                    <div><dt>ชื่อผู้จอง</dt><dd>${escapeHtmlAttr(data.name)}</dd></div>
-                    <div><dt>จำนวนคน</dt><dd>${escapeHtmlAttr(data.slay)}</dd></div>
-                  </dl>
-                  ${flexDetail}
-                `
-              });
-            }).catch(function(error){
-              Swal.fire({ icon:"error", title:"จองไม่สำเร็จ", text:error.message, confirmButtonText:"ปิด", confirmButtonColor:"#a3182b" });
-            }).finally(() => {
-              confirmButton.disabled = false;
-            });
-          });
-        }
-      });
-    });
+    g.addEventListener("click", () => tapTable(id));
 
     svg.appendChild(g);
   }
+}
+
+function drawSelection(){
+  tableElements.forEach((el, id) => {
+    el.classList.toggle("selected", selectedTables.has(id));
+    el.setAttribute("aria-pressed", String(selectedTables.has(id)));
+  });
+
+  const count = selectedTables.size;
+  document.getElementById("booking-bar").hidden = !count;
+  document.body.classList.toggle("has-selection", count > 0);
+  if (!count) return;
+  document.getElementById("bar-tables").textContent = [...selectedTables].join(", ");
+  document.getElementById("bar-book").textContent = `จอง ${count} โต๊ะ`;
+}
+
+function clearSelection(){
+  selectedTables.clear();
+  drawSelection();
+}
+
+function tapTable(id){
+  if (tableElements.get(id).classList.contains("booked")) {
+    if (adminMode) adminTapBooked(id);
+    return;
+  }
+  if (!document.getElementById("date").value) {
+    Swal.fire({ icon:"warning", title:"กรุณาเลือกวันที่ก่อน", confirmButtonText:"ตกลง", confirmButtonColor:"#a3182b" });
+    return;
+  }
+  if (!selectedTables.delete(id)) selectedTables.add(id);
+  drawSelection();
+}
+
+function bookSelected(){
+  if (!selectedTables.size) return;
+  const ids = [...selectedTables];
+  const date = document.getElementById("date").value;
+  if (adminMode) adminReserve(ids, date);
+  else openBooking(ids, date);
+}
+
+// ระบบจองรับทีละโต๊ะ จึงส่งเรียงกันและเก็บผลของแต่ละโต๊ะไว้
+async function saveTables(ids, date, data, prefix){
+  const outcome = { booked: [], taken: [], failed: [], flexMessages: [], error: null };
+
+  Swal.fire({
+    title: "กำลังจอง",
+    text: ids.join(", "),
+    allowOutsideClick: false,
+    allowEscapeKey: false,
+    didOpen: () => { Swal.showLoading(); }
+  });
+
+  for (const id of ids) {
+    // ถ้าเชื่อมต่อไม่ได้แล้ว ไม่ต้องให้ลูกค้ารอโต๊ะที่เหลือ
+    if (outcome.error) { outcome.failed.push(id); continue; }
+    try {
+      const res = await apiPost("saveReservation", {
+        data: {
+          ...data, date, table: id,
+          bookingId: prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2)
+        }
+      });
+      if (res.status === "taken") {
+        outcome.taken.push(id);
+      } else {
+        outcome.booked.push(id);
+        if (res.flexMessage) outcome.flexMessages.push(res.flexMessage);
+      }
+    } catch (error) {
+      outcome.failed.push(id);
+      outcome.error = error;
+    }
+  }
+
+  [...outcome.booked, ...outcome.taken].forEach((id) => selectedTables.delete(id));
+  drawSelection();
+  bookedCache.delete(date);
+  await loadBooked({ force: true });
+  return outcome;
+}
+
+function describeProblems({ taken, failed, error }){
+  const lines = [];
+  if (taken.length) lines.push(`${taken.join(", ")} มีคนจองไปแล้ว`);
+  if (failed.length) lines.push(`${failed.join(", ")} จองไม่สำเร็จ: ${error.message}`);
+  return lines;
+}
+
+// รวมหลายโต๊ะเป็นการ์ด LINE ใบเดียว
+function mergeFlex(messages, tables){
+  if (messages.length < 2) return messages;
+  const merged = JSON.parse(JSON.stringify(messages[0]));
+  const rows = (((merged.contents || {}).body || {}).contents) || [];
+  const row = rows.find((r) => r.contents && r.contents[0] && r.contents[0].text === "โต๊ะ");
+  if (!row || !row.contents[1]) return messages.slice(0, 5);
+  row.contents[1].text = tables.join(", ");
+  return [merged];
+}
+
+function openBooking(ids, date){
+  const cachedName = (lineProfile && lineProfile.displayName) || "";
+
+  Swal.fire({
+    title: `จองโต๊ะ ${ids.join(", ")}`,
+    position: window.matchMedia("(max-width:600px)").matches ? "bottom" : "center",
+    customClass: { container: "sheet-container", popup: "booking-sheet" },
+    showCloseButton: true,
+    closeButtonAriaLabel: "ปิด",
+    showConfirmButton: false,
+    html: `
+      <div>${formatThaiDate(date)}</div>
+      <div class="booking-form">
+        <label for="swal-name">ชื่อผู้จอง</label>
+        <input id="swal-name" value="${escapeHtmlAttr(cachedName)}" autocomplete="name">
+        <label for="swal-slay">${ids.length > 1 ? "จำนวนคนรวมทุกโต๊ะ" : "จำนวนคน"}</label>
+        <input id="swal-slay" type="number" min="1" inputmode="numeric">
+        <label for="swal-phone">เบอร์โทร <span class="optional">(ไม่บังคับ)</span></label>
+        <input id="swal-phone" type="tel" autocomplete="tel">
+        <div id="booking-error" role="alert"></div>
+        <button id="booking-confirm" type="button">ยืนยันการจอง</button>
+      </div>
+    `,
+    didOpen: () => {
+      const confirmButton = document.getElementById("booking-confirm");
+      const nameInput = document.getElementById("swal-name");
+
+      if (!nameInput.value) {
+        prefetchLineName().then((name) => {
+          if (name && !nameInput.value) nameInput.value = name;
+        }).catch(() => {});
+      }
+
+      confirmButton.addEventListener("click", async () => {
+        const data = {
+          name: nameInput.value.trim(),
+          slay: document.getElementById("swal-slay").value,
+          phone: document.getElementById("swal-phone").value.trim()
+        };
+
+        if (!data.name || !data.slay) {
+          document.getElementById("booking-error").textContent = "กรุณากรอกชื่อและจำนวนคน";
+          return;
+        }
+
+        confirmButton.disabled = true;
+        data.lineUserId = await getLineUserId().catch(() => "");
+        finishBooking(await saveTables(ids, date, data, "booking"), date, data);
+      });
+    }
+  });
+}
+
+async function finishBooking(outcome, date, data){
+  const problems = describeProblems(outcome);
+  const problemHtml = problems.map((line) => `<p class="send-note problem">${escapeHtmlAttr(line)}</p>`).join("");
+
+  if (!outcome.booked.length) {
+    Swal.fire({ icon:"error", title:"จองไม่สำเร็จ", html:problemHtml, confirmButtonText:"เลือกโต๊ะใหม่", confirmButtonColor:"#a3182b" });
+    return;
+  }
+
+  const flexResult = await sendReservationFlex(mergeFlex(outcome.flexMessages, outcome.booked));
+  // ถ้ามีโต๊ะที่จองไม่ได้ ต้องให้ลูกค้าเห็นก่อน จึงไม่ปิดหน้าต่าง
+  if (flexResult.sent && !problems.length && closeLiffWindow()) return;
+
+  const flexDetail = flexResult.sent ? "" : `<p class="send-note">ส่งข้อความยืนยันเข้า LINE ไม่สำเร็จ กรุณาบันทึกหน้าจอนี้ไว้<br><small>${escapeHtmlAttr(flexResult.message || flexResult.status || "ไม่ทราบสาเหตุ")}</small></p>`;
+
+  Swal.fire({
+    icon: problems.length ? "warning" : "success",
+    title: problems.length ? "จองได้บางโต๊ะ" : "จองสำเร็จ",
+    confirmButtonText: "เสร็จสิ้น",
+    confirmButtonColor: "#a3182b",
+    html: `
+      <dl class="summary">
+        <div><dt>โต๊ะที่จองได้</dt><dd>${outcome.booked.join(", ")}</dd></div>
+        <div><dt>วันที่</dt><dd>${formatThaiDate(date)}</dd></div>
+        <div><dt>ชื่อผู้จอง</dt><dd>${escapeHtmlAttr(data.name)}</dd></div>
+        <div><dt>จำนวนคน</dt><dd>${escapeHtmlAttr(data.slay)}</dd></div>
+      </dl>
+      ${problemHtml}
+      ${flexDetail}
+    `
+  });
 }
 
 function markBookedTables(bookedIds){
@@ -1142,12 +1254,14 @@ function markBookedTables(bookedIds){
 
   tableElements.forEach((el, id) => {
     const isBooked = booked.has(id);
-    if (!isBooked) free++;
+    if (isBooked) selectedTables.delete(id);
+    else free++;
     el.classList.toggle("booked", isBooked);
     el.setAttribute("aria-disabled", String(isBooked && !adminMode));
     el.setAttribute("aria-label", `โต๊ะ ${id} ${isBooked ? "จองแล้ว" : "ว่าง"}`);
   });
 
+  drawSelection();
   setPlanStatus(free ? `ว่าง ${free} จาก ${tableElements.size} โต๊ะ` : "โต๊ะเต็มแล้ว ลองเลือกวันอื่น");
 }
 
@@ -1230,92 +1344,6 @@ function loadBooked(options = {}){
   return bookedRequestPromise;
 }
 
-function reserve(){
-  const name=document.getElementById("name").value;
-  const slay=document.getElementById("slay").value;
-  const phone=document.getElementById("phone").value;
-  const date=document.getElementById("date").value;
-
-
-if(!selectedTable || !name || !slay || !phone || !date){
-
-  Swal.fire({
-    icon: 'warning',
-    title: 'ข้อมูลไม่ครบ',
-    html: 'กรุณากรอกข้อมูลให้ครบทุกช่อง<br><b>และเลือกโต๊ะที่ต้องการ</b>',
-    confirmButtonColor: '#a3182b'
-  });
-
-  return;
-}
-apiPost("saveReservation", {
-  data: {
-    name: name,
-    slay: slay,
-    phone: phone,
-    date: date,
-    table: selectedTable
-  }
-}).then(async function(res){
-
-  if(res.status === "taken"){
-    alert("โต๊ะถูกจองแล้ว");
-    loadBooked();
-    return;
-  }
-
-  await sendReservationFlex(res.flexMessage);
-
-  // แสดง SweetAlert สำเร็จ
-Swal.fire({
-  icon: "success",
-  title: "จองสำเร็จ",
-  text: "ระบบบันทึกการจองเรียบร้อยแล้ว",
-  confirmButtonColor: "#a3182b",
-  confirmButtonText: "ยืนยัน"
-}).then(() => {
-
-  // เคลียร์ฟอร์ม
-  document.getElementById("name").value = "";
-  document.getElementById("slay").value = "";
-  document.getElementById("phone").value = "";
-  document.getElementById("date").value = "";
-
-  selectedTable = null;
-  document.querySelectorAll(".table")
-    .forEach(t => t.classList.remove("selected"));
-
-  loadBooked();
-});
-
-
-}).catch(function(error){
-  Swal.fire({
-    icon:"error",
-    title:"จองไม่สำเร็จ",
-    text:error.message,
-    confirmButtonColor:"#a3182b"
-  });
-});
-
-
-
-
-}
-
-function showPopup(){
-  const overlay=document.createElement("div");
-  overlay.className="overlay";
-  overlay.innerHTML=`
-    <div class="popup">
-      <h3>จองสำเร็จ</h3>
-      <p>โต๊ะ ${selectedTable} ถูกจองเรียบร้อยแล้ว</p>
-      <button onclick="this.closest('.overlay').remove()">ปิด</button>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-}
-
 drawTables();
 </script>
 
@@ -1323,7 +1351,6 @@ drawTables();
 /* หลังบ้าน: เซิร์ฟเวอร์ตรวจรหัสและสิทธิ์ทุกคำสั่ง ดู apps-script/Admin.gs */
 const ADMIN_HOLD_MS = 1000;
 const ADMIN_TOKEN_KEY = "bookingAdminToken";
-const adminBusy = new Set();
 let adminToken = sessionStorage.getItem(ADMIN_TOKEN_KEY) || "";
 let adminMode = false;
 let adminBookings = [];
@@ -1387,11 +1414,12 @@ async function openAdmin(){
 
 function setAdminMode(on){
   adminMode = on;
+  clearSelection();
   document.body.classList.toggle("admin", on);
   document.getElementById("page-title").textContent = on ? "หลังบ้าน" : "จองโต๊ะ";
   document.getElementById("plan-title").textContent = on
     ? "แตะโต๊ะว่างเพื่อจอง แตะโต๊ะแดงเพื่อยกเลิก"
-    : "แตะโต๊ะที่ต้องการ";
+    : "แตะโต๊ะที่ต้องการ เลือกได้หลายโต๊ะ";
 }
 
 function enterAdmin(){
@@ -1456,22 +1484,16 @@ function drawAdminBookings(){
   }));
 }
 
-function adminTapTable(id){
-  if (adminBusy.has(id)) return;
-  if (!tableElements.get(id).classList.contains("booked")) return adminReserve(id);
-
+function adminTapBooked(id){
   const booking = adminBookings.find((b) => b.table === id);
   if (booking) return showAdminBooking(booking);
   adminToast("ยังไม่พบรายละเอียดโต๊ะนี้ กำลังโหลดใหม่");
   refreshAdmin();
 }
 
-async function adminReserve(id){
-  const date = document.getElementById("date").value;
-  if (!date) return adminToast("กรุณาเลือกวันที่ก่อน");
-
+async function adminReserve(ids, date){
   const answer = await Swal.fire({
-    title: `จองโต๊ะ ${id}`,
+    title: `จองโต๊ะ ${ids.join(", ")}`,
     input: "text",
     inputLabel: "ชื่อผู้จอง (ไม่ระบุก็ได้)",
     inputAttributes: { autocomplete: "off", maxlength: "80" },
@@ -1484,27 +1506,13 @@ async function adminReserve(id){
   if (!answer.isConfirmed) return;
 
   const name = (answer.value || "").trim() || "จองโดยร้าน";
-  const el = tableElements.get(id);
-  adminBusy.add(id);
-  el.classList.add("busy");
+  const outcome = await saveTables(ids, date, { name, slay: "-", phone: "-", lineUserId: "" }, "admin");
+  if (adminMode) loadAdminBookings();
 
-  try {
-    const result = await apiPost("saveReservation", {
-      data: {
-        name, slay: "-", phone: "-", date, table: id,
-        bookingId: "admin_" + Date.now() + "_" + Math.random().toString(36).slice(2),
-        lineUserId: ""
-      }
-    });
-    adminToast(result.status === "taken" ? `โต๊ะ ${id} ถูกจองแล้ว` : `จองโต๊ะ ${id} แล้ว`);
-  } catch (error) {
-    adminError(`จองโต๊ะ ${id} ไม่สำเร็จ`, error);
-  } finally {
-    adminBusy.delete(id);
-    el.classList.remove("busy");
-    bookedCache.delete(date);
-    if (adminMode) refreshAdmin();
-  }
+  const problems = describeProblems(outcome);
+  if (!problems.length) return adminToast(`จอง ${outcome.booked.join(", ")} แล้ว`);
+  if (outcome.booked.length) problems.unshift(`จองได้: ${outcome.booked.join(", ")}`);
+  adminError(outcome.booked.length ? "จองได้บางโต๊ะ" : "จองไม่สำเร็จ", new Error(problems.join(" / ")));
 }
 
 async function showAdminBooking(b){
