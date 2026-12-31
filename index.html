@@ -24,6 +24,7 @@
   --wine:#a3182b;
   --wine-hover:#b92238;
   --tan:#cba98b;
+  --booked:#d0142c;
   --error:#ff9a94;
 }
 
@@ -181,22 +182,19 @@ h2{ font-size:18px; font-weight:600; }
 .table.vip text{ fill:#2a1410; font-size:30px; }
 
 @media (hover:hover){
-  .table:not(.booked):hover .dot{ stroke:var(--wine-hover); }
+  .table:not(.booked):hover .dot{ stroke:#8f7466; }
   .day:not([aria-pressed="true"]):hover{ background:var(--raised); }
 }
 .table:focus-visible .dot{ stroke:#fff; }
 
-.table.selected .dot{ fill:var(--wine); stroke:#fff; }
+.table.selected .dot{ fill:var(--bg); stroke:#fff; }
 .table.selected text{ fill:#fff; }
 
 .table.booked{ cursor:not-allowed; }
 .table.booked .dot{
-  fill:#1a1313;
-  stroke:#66534e;
-  stroke-width:2;
-  stroke-dasharray:5 5;
+  fill:var(--booked);
 }
-.table.booked text{ fill:#9c8981; font-weight:400; }
+.table.booked text{ fill:#fff; }
 
 .legend{
   display:flex;
@@ -216,7 +214,7 @@ h2{ font-size:18px; font-weight:600; }
   background:#f4ede6;
 }
 .legend .is-s{ background:var(--tan); }
-.legend .is-booked{ background:#1a1313; border:1px dashed #9c8981; }
+.legend .is-booked{ background:var(--booked); }
 
 /* เงื่อนไข */
 .terms{
